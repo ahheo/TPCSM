@@ -5911,7 +5911,7 @@ ENDIF   ! CROPTYPE == 0
   REAL                            :: XMF       !total latent heat of phase change
 !>>>CL: TVFRZ < yangkai22
   REAL, DIMENSION(       1:NSOIL) :: TvFRZ     !virtual freezing temperature 
-  REAL,                           :: TFRZ0
+  REAL                            :: TFRZ0
 !<<<CL
 ! ----------------------------------------------------------------------
 ! Initialization

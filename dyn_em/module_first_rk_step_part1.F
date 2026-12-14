@@ -295,14 +295,6 @@ BENCH_START(rad_driver_tim)
      &        ,TAUCLDI=grid%taucldi    ,TSK=grid%tsk            ,VEGFRA=grid%vegfra  &
      &        ,WARM_RAIN=grid%warm_rain ,XICE=grid%xice         ,XLAND=grid%xland    &
      &        ,XLAT=grid%xlat          ,XLONG=grid%xlong        ,YR=yr               &
-!>>>CL: for rad_3dt  --!revised by xuzhou according to xscai,2022.4.19
-     &        ,RAD_3DT_OPT=config_flags%rad_3dt_opt                                  &
-     &        ,U_CAI=grid%u_cai        ,V_CAI=grid%v_cai        ,W_CAI=grid%w_cai    &
-     &        ,DIF_CAI=grid%dif_cai    ,REF_CAI=grid%REF_CAI    ,COSIN=grid%cosin    &
-     &        ,AZIMU_CAI=grid%azimu_cai                                              &
-     &        ,COSZEN_CC=grid%coszen_cc,HRANG_CC=grid%hrang_cc                       &
-     &        ,COSA=grid%cosa,SINA=grid%sina                                         &
-!<<<CL
            ! SSiB LSM radiation components (fds 06/2010)
      &        ,ALSWVISDIR=grid%alswvisdir ,ALSWVISDIF=grid%alswvisdif      &  !ssib
      &        ,ALSWNIRDIR=grid%alswnirdir ,ALSWNIRDIF=grid%alswnirdif      &  !ssib
@@ -312,10 +304,6 @@ BENCH_START(rad_driver_tim)
 ! WRF-solar and aerosol variables from jararias 2013/8 and 2013/11
      &       ,SWDDIR=grid%swddir,SWDDNI=grid%swddni,SWDDIF=grid%swddif                              &
      &       ,SWDDIRC=grid%swddirc, SWDDNIC=grid%swddnic                                            &
-!>>>CL: for rad_3dt
-     &       ,SWDDIFC=grid%swddifc                                                                  &
-     &       ,SWREF=grid%swref                                                                      &
-!<<<CL
      &       ,Gx=grid%Gx,Bx=grid%Bx,gg=grid%gg,bb=grid%bb                                           &
      &       ,swdown_ref=grid%swdown_ref,swddir_ref=grid%swddir_ref                                 &
      &       ,coszen_ref=grid%coszen_ref                                                            &
@@ -512,6 +500,14 @@ BENCH_START(rad_driver_tim)
      &         ,qi_shbl=grid%qi_shbl                  &
      &         ,cldfra_shbl=grid%cldfra_shbl          &
 !<<<CL
+!>>>CL: optional for rad_3dt
+     &         ,rad_3dt_opt=grid%rad_3dt_opt          &
+     &         ,v_cai=grid%v_cai, w_cai=grid%w_cai    &
+     &         ,ref_cai=grid%ref_cai                  &
+     &         ,dif_cai=grid%dif_cai                  &
+     &         ,alb3dt=grid%alb3dt                    &
+     &         ,swdown_raw=grid%swdown_raw
+!<<<CL 2026.12.14
      &         ,feedback_is_ready=feedback_is_ready   &
 #if ( WRF_CMAQ == 1)
      &         ,mass_ws_i=grid%mass_ws_i              &

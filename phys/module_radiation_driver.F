@@ -39,12 +39,6 @@ CONTAINS
               ,TAUCLDI ,TSK ,VEGFRA                                       &
               ,WARM_RAIN ,XICE ,XLAND                                     &
               ,XLAT ,XLONG ,YR                                            &
-!>>>CL: for rad_3dt
-              ,RAD_3DT_OPT,U_CAI,V_CAI,W_CAI,DIF_CAI                      &
-              ,REF_CAI,COSIN,AZIMU_CAI                                    &
-              ,COSZEN_CC,HRANG_CC                                         &
-              ,COSA,SINA                                                  &
-!<<<CL
 !Optional solar variables
               ,DECLINX ,SOLCONX ,COSZEN ,HRANG                            &
               , CEN_LAT                                                   &
@@ -182,7 +176,6 @@ CONTAINS
               ,EXPLICIT_CONVECTION                                        &
               ,swddir,swddni,swddif                                       &
               ,swddirc,swddnic                                            &
-              ,swddifc,swref                                              & ! xu zhou accoring to sxcai
               ,swdown_ref,swddir_ref,coszen_ref,Gx,gg,Bx,bb               &
               ,aer_type                                                   &
               ,aer_aod550_opt, aer_aod550_val                             &
@@ -202,6 +195,10 @@ CONTAINS
               ,qtu_shal_inout, CMFMC                                      & ! mxgang 20250408
               ,cnt_shal_inout, cnb_shal_inout, thlu_shal_inout,PBLH       & ! mxgang 20250408
               ,qc_shbl,qi_shbl,cldfra_shbl                                & ! mxgang 20250408
+!<<<CL
+!>>>CL: optional for rad_3dt
+              ,RAD_3DT_OPT,V_CAI,W_CAI,DIF_CAI,REF_CAI                    & !U_CAI no longer needed
+              ,ALB3DT,SWDOWN_RAW                                          &
 !<<<CL
               ,GHG_INPUT                                                  &
 #if (WRF_CHEM == 1)
@@ -699,13 +696,13 @@ CONTAINS
                                                              OLR
 
 !>>>CL: for rad_3dt
-!terrain calibration factors,revised by xscai,2021.12.23
-   INTEGER, INTENT(IN)  ::     RAD_3DT_OPT
-   REAL, DIMENSION( ims:ime, jms:jme ),                           &
-         INTENT(IN   )  ::     U_CAI,V_CAI,W_CAI,REF_CAI,DIF_CAI
-   REAL, DIMENSION( ims:ime, jms:jme ),                           &
-         INTENT(INOUT   ) ::   COSIN,AZIMU_CAI,                   &
-                               COSZEN_CC,HRANG_CC
+   INTEGER, OPTIONAL, INTENT(IN)  ::                 RAD_3DT_OPT
+   REAL, DIMENSION( ims:ime, jms:jme ), OPTIONAL,                 &
+         INTENT(IN   )  ::           V_CAI,W_CAI,REF_CAI,DIF_CAI
+   REAL, DIMENSION( ims:ime, jms:jme ), OPTIONAL,                 &
+         INTENT(OUT  )  ::                    ALB3DT, SWDOWN_RAW
+   !local
+   REAL, DIMENSION( ims:ime, jms:jme ) ::           ASDIR, ASDIF
 !<<<CL
 
 ! ---- fds (06/2010) ssib alb components ------------
@@ -740,9 +737,6 @@ CONTAINS
    REAL, DIMENSION( ims:ime, jms:jme ),  INTENT(OUT) :: swddir, & ! All-sky SW broadband surface direct irradiance
                                                         swddni, & ! All-sky SW broadband surface direct normal irradiance
                                                         swddif    ! All-sky SW broadband surface diffuse irradiance
-!>>>CL: for rad_3dt
-   REAL, DIMENSION( ims:ime, jms:jme ),  INTENT(OUT) ::  swref         !All-sky SW broadband surface reflect irradiance
-!<<<CL
    REAL, DIMENSION( ims:ime, jms:jme ),  INTENT(INOUT) :: Gx,Bx,gg,bb, & ! For SW sza-interpolation
                                                           swdown_ref,  &
                                                           swddir_ref,  &
@@ -898,11 +892,6 @@ CONTAINS
    REAL, DIMENSION( ims:ime, jms:jme ),                           &
          OPTIONAL,                                                &
          INTENT(OUT) ::                                   SWDOWNC, SWDDIRC, SWDDNIC
-!>>>CL: for rad_3dt
-   REAL, DIMENSION( ims:ime, jms:jme ),                           &
-         OPTIONAL,                                                &
-         INTENT(OUT) ::                                   SWDDIFC
-!<<<CL
 !
    REAL, DIMENSION( ims:ime, kms:kme, jms:jme ),                  &
          OPTIONAL,                                                &
@@ -940,9 +929,6 @@ CONTAINS
    REAL , OPTIONAL, INTENT(INOUT) ::    radtacttime ! Storing the time in s when radiation is called next
    REAL, DIMENSION( ims:ime, kms:kme, jms:jme ),                  &
          INTENT(INOUT)  ::                       o3rad
-!>>>CL: for rad_3dt
-   REAL, DIMENSION( ims:ime, jms:jme ),INTENT(IN) ::      SINA,COSA
-!<<<CL
 
    ! begin WRF-CMAQ coupled model block
    REAL, DIMENSION (ims:ime, kms:kme, jms:jme ), optional,       &
@@ -1069,7 +1055,7 @@ CONTAINS
                                                        cnt_shal_inout, &
                                                        cnb_shal_inout, &
                                                                   PBLH
-
+   !local
    REAL, DIMENSION(kms:kme):: leng1d,shi1d,CMF1d,qtu1d,thlu1d,z_1d       ! mxgang 20250408
 !<<<CL
 
@@ -1829,10 +1815,6 @@ CONTAINS
         GSW(I,J)=0.
         GLW(I,J)=0.
         SWDOWN(I,J)=0.
-!>>>CL: for rad_3dt
-        swref(i,j)=0.    ! xu zhou for rad_3dt
-        swddifc(i,j)=0.  ! xu zhou for rad_3dt
-!<<<CL
         swddir(i,j)=0.  ! jararias, 2013/08/10
         swddni(i,j)=0.  ! jararias, 2013/08/10
         swddif(i,j)=0.  ! jararias, 2013/08/10
@@ -2095,16 +2077,9 @@ CONTAINS
                      SWDNB=SWDNB,SWDNBC=SWDNBC,                        &
                      LWUPB=LWUPB,LWUPBC=LWUPBC,                        &
                      LWDNB=LWDNB,LWDNBC=LWDNBC,                        &
-!>>>CL: for rad_3dt
-                     RAD_3DT_OPT=RAD_3DT_OPT,U_CAI=u_cai,V_CAI=v_cai,  &! xu zhou for rad_3dt
-                     W_CAI=w_cai,DIF_CAI=dif_cai,REF_CAI=ref_cai,      &! xu zhou for rad_3dt
-!<<<CL
                      SWCF=SWCF,LWCF=LWCF,OLR=RLWTOA,CEMISS=CEMISS,     &
                      TAUCLDC=TAUCLDC,TAUCLDI=TAUCLDI,COSZR=COSZR,      &
                      GSW=GSW,GLW=GLW,XLAT=XLAT,XLONG=XLONG,            &
-!>>>CL: for rad_3dt
-                     SWREF=SWREF,                                      &! xu zhou for rad_3dt
-!<<<CL
                      ALBEDO=ALBEDO,t_phy=t,TSK=TSK,EMISS=EMISS         &
                     ,QV3D=qv                                           &
                     ,QC3D=qc                                           &
@@ -2118,12 +2093,6 @@ CONTAINS
                     ,SWNIRDIR=swnirdir ,SWNIRDIF=swnirdif              &  !fds ssib swr comp (06/2010)
                     ,SF_SURFACE_PHYSICS=sf_surface_physics             &  !fds
                     ,SWDDIR=swddir,SWDDIF=swddif,SWDDNI=swddni         &  !amontornes-bcodina (2014-04-20)
-!>>>CL: for rad_3dt
-                    ,SWDDIRC=swddirc,swddifc=swddifc                   &! xu zhou for rad_3dt
-                    ,COSIN=cosin,AZIMU_CAI=azimu_cai                   &! xu zhou for rad_3dt
-                    ,COSZEN_CC=coszen_cc,HRANG_CC=hrang_cc             &! xu zhou for rad_3dt
-                    ,SINA=sina,COSA=cosa                               &! xu zhou for rad_3dt
-!<<<CL
                     ,F_QV=f_qv,F_QC=f_qc,F_QR=f_qr                     &
                     ,F_QI=f_qi,F_QS=f_qs,F_QG=f_qg                     &
                     ,f_ice_phy=f_ice_phy,f_rain_phy=f_rain_phy         &
@@ -2143,9 +2112,7 @@ CONTAINS
                  ,IDS=ids,IDE=ide, JDS=jds,JDE=jde, KDS=kds,KDE=kde &
                  ,IMS=ims,IME=ime, JMS=jms,JME=jme, KMS=kms,KME=kme &
                  ,ITS=its,ITE=ite, JTS=jts,JTE=jte, KTS=kts,KTE=kte &
-!>>>CL: m: +,hrang=hrang
-                 ,coszen=coszen,hrang=hrang                         )
-!<<<CL
+                 ,coszen=coszen                                     )
              ELSE
                 CALL wrf_error_fatal ( 'arguments not present for calling cam radiation' )
              ENDIF
@@ -2610,16 +2577,9 @@ CONTAINS
                      SWDNB=SWDNB,SWDNBC=SWDNBC,                        &
                      LWUPB=LWUPB,LWUPBC=LWUPBC,                        &
                      LWDNB=LWDNB,LWDNBC=LWDNBC,                        &
-!>>>CL: for rad_3dt
-                     RAD_3DT_OPT=RAD_3DT_OPT,U_CAI=u_cai,V_CAI=v_cai,  &! xu zhou for rad_3dt
-                     W_CAI=w_cai,DIF_CAI=dif_cai,REF_CAI=ref_cai,      &! xu zhou for rad_3dt
-!<<<CL
                      SWCF=SWCF,LWCF=LWCF,OLR=RLWTOA,CEMISS=CEMISS,     &
                      TAUCLDC=TAUCLDC,TAUCLDI=TAUCLDI,COSZR=COSZR,      &
                      GSW=GSW,GLW=GLW,XLAT=XLAT,XLONG=XLONG,            &
-!>>>CL: for rad_3dt
-                     SWREF=SWREF,                                      &! xu zhou for rad_3dt
-!<<<CL
                      ALBEDO=ALBEDO,t_phy=t,TSK=TSK,EMISS=EMISS         &
                     ,QV3D=qv                                           &
                     ,QC3D=qc                                           &
@@ -2633,12 +2593,6 @@ CONTAINS
                     ,SWNIRDIR=swnirdir ,SWNIRDIF=swnirdif              &  !fds ssib swr comp (06/2010)
                     ,SF_SURFACE_PHYSICS=sf_surface_physics             &  !fds
                     ,SWDDIR=swddir,SWDDIF=swddif,SWDDNI=swddni         &  !amontornes-bcodina (2014-04-20)
-!>>>CL: for rad_3dt
-                    ,SWDDIRC=swddirc,swddifc=swddifc                   &! xu zhou for rad_3dt
-                    ,COSIN=cosin,AZIMU_CAI=azimu_cai                   &! xu zhou for rad_3dt
-                    ,COSZEN_CC=coszen_cc,HRANG_CC=hrang_cc             &! xu zhou for rad_3dt
-                    ,SINA=sina,COSA=cosa                               &! xu zhou for rad_3dt
-!<<<CL
                     ,F_QV=f_qv,F_QC=f_qc,F_QR=f_qr                     &
                     ,F_QI=f_qi,F_QS=f_qs,F_QG=f_qg                     &
                     ,f_ice_phy=f_ice_phy,f_rain_phy=f_rain_phy         &
@@ -2658,9 +2612,7 @@ CONTAINS
                  ,IDS=ids,IDE=ide, JDS=jds,JDE=jde, KDS=kds,KDE=kde &
                  ,IMS=ims,IME=ime, JMS=jms,JME=jme, KMS=kms,KME=kme &
                  ,ITS=its,ITE=ite, JTS=jts,JTE=jte, KTS=kts,KTE=kte &
-!>>>CL: m: +,hrang=hrang
-                 ,coszen=coszen,hrang=hrang                         )
-!<<<CL
+                 ,coszen=coszen                                     )
              ELSE
                 CALL wrf_error_fatal ( 'arguments not present for calling cam radiation' )
              ENDIF
@@ -3055,6 +3007,36 @@ CONTAINS
            ENDDO
         ENDDO
      ENDIF
+
+!>>>CL: for rad_3dt
+IF (PRESENT( RAD_3DT_OPT ) .AND. RAD_3DT_OPT.EQ.1) THEN
+   IF (PRESENT( V_CAI ) .AND. PRESENT( W_CAI ) .AND. PRESENT( REF_CAI ) .AND. &
+       PRESENT( DIF_CAI )) THEN
+      DO j=jts,jte
+      DO i=its,ite
+         IF (PRESENT(ALSWVISDIR)) THEN
+            ASDIR(i,j) = ALSWVISDIR(i,j)
+         ELSE
+            ASDIR(i,j) = ALBEDO(i,j)
+         ENDIF
+         IF (PRESENT(ALSWVISDIF)) THEN
+            ASDIF(i,j) = ALSWVISDIF(i,j)
+         ELSE
+            ASDIF(i,j) = ALBEDO(i,j)
+         ENDIF
+      ENDDO
+      ENDDO
+ 
+      CALL RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!INOUT
+                   XLAT  , XLONG , XTIME , GMT   , RADT  , DECLIN, SOLCON,    &!IN
+                   V_CAI , W_CAI , REF_CAI       , DIF_CAI       ,            &!IN
+                   ids   , ide   , jds   , jde   ,                            &!IN
+                   ims   , ime   , jms   , jme   ,                            &!IN
+                   its   , ite   , jts   , jte   ,                            &!IN
+                   ALB3DT, SWDOWN_RAW                                         )!OUT
+   ENDIF
+ENDIF !rad_3dt
+!<<<CL 2026.12.14
 
      IF ( PRESENT( diffuse_frac ) ) THEN
          DO j=jts,jte
@@ -5295,6 +5277,137 @@ end subroutine qsat_water
  endif ! iteration
 
    END SUBROUTINE toposhad
+
+!>>>CL: for rad_3dt
+!======..===..===..===..===.....===============================================
+!======cl...ky...zy...xu...xscai===============================================
+!======..===..===..===..===.....===============================================
+SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!INOUT
+                   XLAT  , XLONG , XTIME , GMT   , RADT  , DECLIN, SOLCON,    &!IN
+                   V_CAI , W_CAI , REF_CAI       , DIF_CAI       ,            &!IN
+                   ids   , ide   , jds   , jde   ,                            &!IN
+                   ims   , ime   , jms   , jme   ,                            &!IN
+                   its   , ite   , jts   , jte   ,                            &!IN
+                   ALB3DT, SWDOWN_RAW                                         )!OUT
+
+   IMPLICIT NONE
+
+   INTEGER,  INTENT(IN) :: ids, ide, jds, jde
+   INTEGER,  INTENT(IN) :: ims, ime, jms, jme
+   INTEGER,  INTENT(IN) :: its, ite, jts, jte
+
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: XLAT
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: XLONG
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: SWDDIR
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: SWDDIF
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: ALBEDO
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: ASDIR
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: ASDIF
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: V_CAI
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: W_CAI
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: REF_CAI
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: DIF_CAI
+
+   REAL,      INTENT(IN)    :: XTIME
+   REAL,      INTENT(IN)    :: GMT
+   REAL,      INTENT(IN)    :: RADT
+   REAL,      INTENT(IN)    :: DECLIN
+   REAL,      INTENT(IN)    :: SOLCON
+
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: GSW
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: SWDOWN
+
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: ALB3DT
+   REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: SWDOWN_RAW
+
+   !local
+   INTEGER   :: I,J
+   REAL      :: XT24, PI, DEGRAD, HRANG, TLOCTM, XXLAT, CSZA, ARGU,           &
+                AZ_CAI, ALBDIR, ALBDIF, DIRSTMP, DIFSTMP, CZTMP, DIRC,        &
+                SWDIR_3DT, SWDIF_3DT, SWREF_3DT, SWDNDIR_3DT, SWDNDIF_3DT,    &
+                SWDN_3DT, SWUP_3DT, ALB3DTIJ
+
+   XT24=MOD(XTIME+RADT*0.5,1440.)
+   PI=4.*atan(1.)
+   DEGRAD=PI/180.
+
+   j_loop1: DO J=jts,jte
+   i_loop1: DO I=its,ite
+
+      TLOCTM = GMT+XT24/60.+XLONG(i,j)/15.
+      HRANG  = 15.*(TLOCTM-12.)*DEGRAD
+      XXLAT  = XLAT(i,j)*DEGRAD
+      CSZA   = SIN(XXLAT)*SIN(DECLIN)+COS(XXLAT)*COS(DECLIN)*COS(HRANG)
+
+      IF (CSZA.NE.1) THEN
+         ARGU = (SIN(DECLIN)-CSZA*SIN(XXLAT))/COS(XXLAT)/SIN(ACOS(CSZA))
+         IF (ARGU.GT.1) ARGU =  1
+         IF (ARGU.LT.1) ARGU = -1
+         IF (HRANG.LE.0) THEN
+            AZ_CAI = ACOS(ARGU)
+         ELSE
+            AZ_CAI = 2*PI-ACOS(ARGU)
+         ENDIF
+      ELSE
+         AZ_CAI = PI
+      ENDIF
+
+      ALBDIR = ASDIR(I,J)
+      ALBDIF = ASDIF(I,J)
+      ALB3DT(I,J) = ALBEDO(I,J)
+      SWDOWN_RAW(I,J) = SWDOWN(I,J)
+      !GSW(I,J) = 0. ! do we really need to re-initiate an INOUT term?
+
+      IF (SWDOWN(I,J).GT.1.) THEN
+         DIRSTMP = SWDDIR(I,J)
+         DIFSTMP = SWDDIF(I,J)
+         CZTMP   = MAX(1.E-4,CSZA)
+         DIRC = CZTMP+V_CAI(I,J)*SQRT(1-CZTMP**2)*COS(AZ_CAI)                 &
+                +W_CAI(I,J)*SQRT(1-CZTMP**2)*SIN(AZ_CAI)
+
+         !direct
+         SWDIR_3DT = (1-0.0706*(1-1.))*(DIRSTMP/CZTMP)*DIRC !>>>CL: to be checked for "(1-1.)"
+         SWDIR_3DT = MAX(0.,SWDIR_3DT)
+
+         !diffuse
+         IF (DIRC.GT.0.) THEN
+            SWDIF_3DT = DIFSTMP                                               &
+                        *(SWDIR_3DT/SOLCON+DIF_CAI(I,J)*(1.-DIRSTMP/SOLCON))
+         ELSE
+            SWDIF_3DT = DIFSTMP*(DIF_CAI(I,J)*(1.-DIRSTMP/SOLCON))
+         ENDIF
+         SWDIF_3DT = MAX(0.,SWDIF_3DT)
+
+         !reflect
+         SWREF_3DT = (DIRSTMP*ALBDIR+DIFSTMP*ALBDIF)*REF_CAI(I,J)
+         SWREF_3DT = MAX(0.,SWREF_3DT)
+
+         !downward
+         SWDNDIR_3DT = SWDIR_3DT
+         SWDNDIF_3DT = SWDIF_3DT+SWREF_3DT
+         SWDN_3DT = SWDNDIR_3DT+SWDNDIF_3DT
+
+         !upward
+         SWUP_3DT = SWDNDIR_3DT*ALBDIR+SWDNDIF_3DT*ALBDIF-SWREF_3DT
+         SWUP_3DT = MAX(0.001,SWUP_3DT) !>>>CL: why minimized to 0.001
+
+         GSW(I,J) = SWDN_3DT-SWUP_3DT
+         SWDOWN(I,J) = SWDN_3DT
+         ALB3DTIJ = SWUP_3DT/(DIRSTMP+DIFSTMP)
+         ALB3DTIJ = MIN(MAX(ALB3DTIJ, ALBDIF*0.75), ALBDIF*1.25)
+         ALB3DTIJ = MIN(MAX(ALB3DTIJ, 0.05), 0.85)
+         ALB3DT(I,J) = ALB3DTIJ
+         !SWDNDIFF = SWDN_3DT - SWDOWN_RAW
+      ENDIF
+   ENDDO i_loop1
+   ENDDO j_loop1
+
+END SUBROUTINE RAD_3DT
+!======..===..===..===..===.....===============================================
+!======cl...ky...zy...xu...xscai===============================================
+!======..===..===..===..===.....===============================================
+!<<<CL 2026.12.14
+
 
 SUBROUTINE ozn_time_int(julday,julian,ozmixm,ozmixt,levsiz,num_months,  &
                               ids , ide , jds , jde , kds , kde ,     &
