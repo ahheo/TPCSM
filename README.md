@@ -1,4 +1,4 @@
-# TPCSM-WRF4.7.1-frz
+# TPCSM
 **Tibetan Plateau Climate System Model**
 
 ## TPCSM-original
@@ -19,3 +19,6 @@ Yang, K., Yang, J., Zhaoye, P., Zhang, F., Zhang, G. and Wang, C. (2023) **Optim
 See [README-WRF4.7.1.md](README-WRF4.7.1.md).
 
 Note: This version use NoahMP 4.x as a submodule. From version 4.8.0, submodule NoahMP is updated to 5.x.
+
+## Usage
+TBD
