@@ -158,7 +158,7 @@ Wang, W.,  Yang, K.,  Zhao, L.,  Zheng, Z., and Moore, J. C. (2020) **Characteri
 
 Zhou, X., Ding, B., Yang, K., Pan, J., Ma, X., Zhao, L., et al. (2023) **Reducing the cold bias of the WRF model over the Tibetan Plateau by implementing a snow coverage-topography relationship and a fresh snow albedo scheme**, *Journal of Advances in Modeling Earth Systems*, 15, e2023MS003626. DOI:[10.1029/2023MS003626](https://doi.org/10.1029/2023MS003626).
 
-### Opimized LAI
+### Optimized LAI
 
 ```                                                                             
 &physics                                                                        
@@ -168,3 +168,16 @@ Zhou, X., Ding, B., Yang, K., Pan, J., Ma, X., Zhao, L., et al. (2023) **Reducin
     dveg = 8,
 ```
 
+### IMPED option for frozen soil permeability
+
+```                                                                             
+&physics                                                                        
+    sf_surface_physics = 4, !NoahMP
+
+&noah_mp
+    opt_inf = 3,
+```
+
+Ref.
+
+Yang, K., Yang, J., Zhaoye, P., Zhang, F., Zhang, G. and Wang, C. (2023) **Optimization and Validation of Soil Frozen‐Thawing Parameterizations in Noah‐MP**, *Journal of Geophysical Research: Atmospheres*, 128(23). DOI:[10.1029/2022jd038217](https://doi.org/10.1029/2022JD038217).    
