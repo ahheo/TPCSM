@@ -5341,8 +5341,8 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
 
       IF (CSZA.NE.1) THEN
          ARGU = (SIN(DECLIN)-CSZA*SIN(XXLAT))/COS(XXLAT)/SIN(ACOS(CSZA))
-         IF (ARGU.GT.1) ARGU =  1
-         IF (ARGU.LT.1) ARGU = -1
+         IF (ARGU.GT.1)  ARGU =  1
+         IF (ARGU.LT.-1) ARGU = -1
          IF (HRANG.LE.0) THEN
             AZ_CAI = ACOS(ARGU)
          ELSE
