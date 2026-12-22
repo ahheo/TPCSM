@@ -3033,7 +3033,8 @@ IF (PRESENT( RAD_3DT_OPT ) .AND. RAD_3DT_OPT.EQ.1) THEN
                    ids   , ide   , jds   , jde   ,                            &!IN
                    ims   , ime   , jms   , jme   ,                            &!IN
                    its   , ite   , jts   , jte   ,                            &!IN
-                   ALB3DT, SWDOWN_RAW                                         )!OUT
+                   ALB3DT, SWDOWN_RAW    ,                                    &!OUT
+                   HRANG                                                      )!IN,OPTIONAL
    ENDIF
 ENDIF !rad_3dt
 !<<<CL 2026.12.14
@@ -5288,7 +5289,8 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
                    ids   , ide   , jds   , jde   ,                            &!IN
                    ims   , ime   , jms   , jme   ,                            &!IN
                    its   , ite   , jts   , jte   ,                            &!IN
-                   ALB3DT, SWDOWN_RAW                                         )!OUT
+                   ALB3DT, SWDOWN_RAW    ,                                    &!OUT
+                   HRANG                                                      )!IN,OPTIONAL
 
    IMPLICIT NONE
 
@@ -5308,11 +5310,11 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: REF_CAI
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: DIF_CAI
 
-   REAL,      INTENT(IN)    :: XTIME
-   REAL,      INTENT(IN)    :: GMT
-   REAL,      INTENT(IN)    :: RADT
-   REAL,      INTENT(IN)    :: DECLIN
-   REAL,      INTENT(IN)    :: SOLCON
+   REAL,     INTENT(IN)    :: XTIME
+   REAL,     INTENT(IN)    :: GMT
+   REAL,     INTENT(IN)    :: RADT
+   REAL,     INTENT(IN)    :: DECLIN
+   REAL,     INTENT(IN)    :: SOLCON
 
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: GSW
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: SWDOWN
@@ -5320,9 +5322,11 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: ALB3DT
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: SWDOWN_RAW
 
+   REAL, OPTIONAL, DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: HRANG
+
    !local
    INTEGER   :: I,J
-   REAL      :: XT24, PI, DEGRAD, HRANG, TLOCTM, XXLAT, CSZA, ARGU,           &
+   REAL      :: XT24, PI, DEGRAD, HRANG1, TLOCTM, XXLAT, CSZA, ARGU,           &
                 AZ_CAI, ALBDIR, ALBDIF, DIRSTMP, DIFSTMP, CZTMP, DIRC,        &
                 SWDIR_3DT, SWDIF_3DT, SWREF_3DT, SWDNDIR_3DT, SWDNDIF_3DT,    &
                 SWDN_3DT, SWUP_3DT, ALB3DTIJ
@@ -5334,16 +5338,20 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
    j_loop1: DO J=jts,jte
    i_loop1: DO I=its,ite
 
-      TLOCTM = GMT+XT24/60.+XLONG(i,j)/15.
-      HRANG  = 15.*(TLOCTM-12.)*DEGRAD
+      IF (PRESENT( HRANG )) THEN
+         HRANG1 = HRANG(I,J)
+      ELSE
+         TLOCTM = GMT+XT24/60.+XLONG(i,j)/15.
+         HRANG1  = 15.*(TLOCTM-12.)*DEGRAD
+      ENDIF
       XXLAT  = XLAT(i,j)*DEGRAD
-      CSZA   = SIN(XXLAT)*SIN(DECLIN)+COS(XXLAT)*COS(DECLIN)*COS(HRANG)
+      CSZA   = SIN(XXLAT)*SIN(DECLIN)+COS(XXLAT)*COS(DECLIN)*COS(HRANG1)
 
       IF (CSZA.NE.1) THEN
          ARGU = (SIN(DECLIN)-CSZA*SIN(XXLAT))/COS(XXLAT)/SIN(ACOS(CSZA))
          IF (ARGU.GT.1)  ARGU =  1
          IF (ARGU.LT.-1) ARGU = -1
-         IF (HRANG.LE.0) THEN
+         IF (HRANG1.LE.0) THEN
             AZ_CAI = ACOS(ARGU)
          ELSE
             AZ_CAI = 2*PI-ACOS(ARGU)
