@@ -5322,7 +5322,7 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: ALB3DT
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: SWDOWN_RAW
 
-   REAL, OPTIONAL, DIMENSION( ims:ime, jms:jme ), INTENT(OUT)   :: HRANG
+   REAL, OPTIONAL, DIMENSION( ims:ime, jms:jme ), INTENT(IN)   :: HRANG
 
    !local
    INTEGER   :: I,J
