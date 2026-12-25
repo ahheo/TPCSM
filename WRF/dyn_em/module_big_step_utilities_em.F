@@ -15,7 +15,7 @@ MODULE module_big_step_utilities_em
 
    USE module_model_constants
    USE module_state_description, only: p_qg, p_qs, p_qi, gdscheme, tiedtkescheme, ntiedtkescheme, kfetascheme, mskfscheme, &
-       g3scheme, gfscheme,p_qv, param_first_scalar, p_qr, p_qc, DFI_FWD
+       g3scheme, gflscheme,p_qv, param_first_scalar, p_qr, p_qc, DFI_FWD
    USE module_configure, ONLY : grid_config_rec_type
    USE module_wrf_error
 
@@ -2851,8 +2851,8 @@ SUBROUTINE horizontal_diffusion ( name, field, tendency, MUT, c1, c2,  &
                 0.25*((c1(k)*MUT(i,j)+c2(k))+(c1(k)*MUT(i,j-1)+c2(k))+(c1(k)*MUT(i+1,j-1)+c2(k))+(c1(k)*MUT(i+1,j)+c2(k)))* &
                 0.25*(xkmhd(i,k,j)+xkmhd(i,k,j-1)+xkmhd(i+1,k,j-1)+xkmhd(i+1,k,j))*rdx
          mrdx=msfvx(i,j)*msfvy(i,j)*rdx
-         mkrdym=(msfty(i,j-1)/msftx(i,j-1))*xkmhd(i,k,j-1)*rdy
-         mkrdyp=(msfty(i,j)/msftx(i,j))*xkmhd(i,k,j)*rdy
+         mkrdym=(msfty(i,j-1)/msftx(i,j-1))*(c1(k)*MUT(i,j-1)+c2(k))*xkmhd(i,k,j-1)*rdy
+         mkrdyp=(msfty(i,j)/msftx(i,j))*(c1(k)*MUT(i,j)+c2(k))*xkmhd(i,k,j)*rdy
          mrdy=msfvx(i,j)*msfvy(i,j)*rdy
 
             tendency(i,k,j)=tendency(i,k,j)+( &
@@ -5287,7 +5287,7 @@ END SUBROUTINE phy_prep
 !  decouple advective forcing required by a few CPS schemes
 
    IF(( config_flags%cu_physics == GDSCHEME )      .OR. &
-      ( config_flags%cu_physics == GFSCHEME )      .OR. &
+      ( config_flags%cu_physics == GFLSCHEME )     .OR. &
       ( config_flags%cu_physics == G3SCHEME )      .OR. &
       ( config_flags%cu_physics == KFETASCHEME )   .OR. &
       ( config_flags%cu_physics == MSKFSCHEME )    .OR. &
@@ -5307,7 +5307,7 @@ END SUBROUTINE phy_prep
    END IF
 
    IF(( config_flags%cu_physics == GDSCHEME ) .OR.    &
-      ( config_flags%cu_physics == GFSCHEME ) .OR.    &
+      ( config_flags%cu_physics == GFLSCHEME ) .OR.   &
       ( config_flags%cu_physics == G3SCHEME ) .OR.    &
       ( config_flags%cu_physics == NTIEDTKESCHEME )) THEN
 

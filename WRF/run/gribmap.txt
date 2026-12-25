@@ -1781,7 +1781,7 @@
 238:SNOWC:Snow cover [%]
 239:SNOT:Snow temperature [K]
 240:POROS:Soil porosity [fraction]
-241:SDFOR_GDS4_SFC:Oragraphic Variance for tofd:SDFOR_GDS4_SFC:3
+241:var241:undefined
 242:var242:undefined
 243:var243:undefined
 244:var244:undefined

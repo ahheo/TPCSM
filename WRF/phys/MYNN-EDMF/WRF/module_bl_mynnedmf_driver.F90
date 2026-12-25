@@ -8,8 +8,6 @@
 !!    Nakanishi and Niino (2009) \cite NAKANISHI_2009
  module module_bl_mynnedmf_driver
 
- use module_bl_mynnedmf_common
-
  contains
 
 !> \section arg_table_mynnedmf_init Argument Table
@@ -24,6 +22,8 @@
    &  IMS,IME,JMS,JME,KMS,KME,                     &
    &  ITS,ITE,JTS,JTE,KTS,KTE                      )
 
+   use module_bl_mynnedmf_common, only: kind_phys,zero
+   
    implicit none
         
    LOGICAL,INTENT(IN) :: ALLOWED_TO_READ,RESTART
@@ -86,9 +86,11 @@
                   qc                , qi                , qs                 , qnc                , &
                   qni               , qnifa             , qnwfa              , qnbca              , &
 !                  qoz               ,                                                               &
-                  rthraten          , pblh              , kpbl               ,                      &
+                  rthraten          , pblh              , kpbl               , maxwidth_dd        , &
                   cldfra_bl         , qc_bl             , qi_bl              , maxwidth           , &
-                  maxmf             , ztop_plume        , qke                , qke_adv            , &
+                  maxmf             , ztop_plume        , excess_h           , excess_q           , &
+                  maxmf_dd          , maxtkeprod        , cldtop_cooling     , ent_eff            , &
+                  qke               , qke_adv           ,                                           &
                   tsq               , qsq               , cov                ,                      &
                   el_pbl            , rublten           , rvblten            , rthblten           , &
                   rqvblten          , rqcblten          , rqiblten           , rqsblten           , &
@@ -100,10 +102,11 @@
                   sub_thl3d         , sub_sqv3d         , det_thl3d          , det_sqv3d          , &
                   exch_h            , exch_m            , dqke               , qwt                , &
                   qshear            , qbuoy             , qdiss              , sh3d               , &
-                  sm3d              , spp_pbl           , pattern_spp_pbl    , icloud_bl          , &
+                  sm3d              , spp_pbl           , pattern_spp_pbl    ,                      &
                   bl_mynn_tkeadvect , tke_budget        , bl_mynn_cloudpdf   , bl_mynn_mixlength  , &
                   bl_mynn_closure   , bl_mynn_edmf      , bl_mynn_edmf_mom   , bl_mynn_edmf_tke   , &
-                  bl_mynn_output    , bl_mynn_mixscalars, bl_mynn_cloudmix   , bl_mynn_mixqt        &
+                  bl_mynn_output    , bl_mynn_mixscalars, bl_mynn_mixaerosols, bl_mynn_mixnumcon  , &
+                  bl_mynn_cloudmix  , bl_mynn_mixqt     , bl_mynn_edmf_dd    , bl_mynn_ess          &
 #if(WRF_CHEM == 1)
                   ,mix_chem         , chem3d            , vd3d               , nchem              , &
                   kdvel             , ndvel             , num_vert_mix                              &
@@ -111,32 +114,12 @@
 #endif
                )
 
-
+ use module_bl_mynnedmf_common, only: kind_phys,zero,one
  use module_bl_mynnedmf, only: mynnedmf
 
 !------------------------------------------------------------------- 
  implicit none
 !------------------------------------------------------------------- 
-
-!smoke/chem: disclaimer: all smoke-related variables are still
-!considered under development in CCPP. Until that work is
-!completed, these flags/arrays must be kept hard-coded as is.
-#if (WRF_CHEM == 1)
- logical, intent(in) :: mix_chem
- integer, intent(in) :: nchem, ndvel, kdvel, num_vert_mix
- logical, parameter ::                                  &
-         rrfs_sd    =.false.,                           &
-         smoke_dbg  =.false.,                           &
-         enh_mix    =.false.
-#else
- logical, parameter ::                                  &
-         mix_chem   =.false.,                           &
-         enh_mix    =.false.,                           &
-         rrfs_sd    =.false.,                           &
-         smoke_dbg  =.false.
- integer, parameter :: nchem=2, ndvel=2, kdvel=1,       &
-          num_vert_mix = 1
-#endif
 
 ! NAMELIST OPTIONS (INPUT):
  logical, intent(in) ::                                 &
@@ -145,14 +128,17 @@
  integer, intent(in) ::                                 &
          bl_mynn_cloudpdf,                              &
          bl_mynn_mixlength,                             &
-         icloud_bl,                                     &
          bl_mynn_edmf,                                  &
+         bl_mynn_edmf_dd,                               &
          bl_mynn_edmf_mom,                              &
          bl_mynn_edmf_tke,                              &
          bl_mynn_cloudmix,                              &
          bl_mynn_mixqt,                                 &
          bl_mynn_output,                                &
          bl_mynn_mixscalars,                            &
+         bl_mynn_mixaerosols,                           &
+         bl_mynn_mixnumcon,                             &
+         bl_mynn_ess,                                   &
          spp_pbl,                                       &
          tke_budget
  real(kind_phys), intent(in) ::                         &
@@ -194,17 +180,16 @@
        rqnwfablten,rqnifablten,rqnbcablten !,ro3blten
  real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(in)  ::    &
        pattern_spp_pbl
- real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(out) ::    &
+ real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(inout) ::  &
        qc_bl, qi_bl, cldfra_bl
- real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(out) ::    &
-       edmf_a,edmf_w,edmf_qt,                                                     &
-       edmf_thl,edmf_ent,edmf_qc,                                                 &
-       sub_thl3d,sub_sqv3d,det_thl3d,det_sqv3d
- real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(out) ::    &
-       dqke,qWT,qSHEAR,qBUOY,qDISS
  real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(inout) ::  &
        qv,qc,qi,qs,qnc,qni,qnwfa,qnifa,qnbca!,o3
-
+ real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(out) ::    &
+       dqke,qWT,qSHEAR,qBUOY,qDISS
+ real(kind_phys), dimension(ims:ime,kms:kme,jms:jme), optional, intent(out) ::    &
+       edmf_a,edmf_w,edmf_qt,edmf_thl,edmf_ent,edmf_qc,                           &
+       sub_thl3d,sub_sqv3d,det_thl3d,det_sqv3d
+ 
 !(non-optional) 1D arrays
  real(kind_phys), dimension(kts:kte) ::                                           &
        u1,v1,w1,th1,tk1,rho1,ex1,p1,dz1,rthraten1
@@ -213,7 +198,7 @@
        sub_thl1,sub_sqv1,det_thl1,det_sqv1
  real(kind_phys), dimension(kts:kte) ::                                           &
        qc_bl1, qi_bl1, cldfra_bl1, pattern_spp_pbl1
- real(kind_phys), dimension(kts:kte) ::                                           &
+ real(kind_phys), dimension(:), allocatable ::                                    &
        dqke1,qWT1,qSHEAR1,qBUOY1,qDISS1
  real(kind_phys), dimension(kts:kte) ::                                           &
        qke1, qke_adv1, el1, sh1, sm1, km1, kh1, tsq1, qsq1, cov1
@@ -224,24 +209,46 @@
        dqni1,dqnc1,dqnwfa1,dqnifa1,dqnbca1,dozone1
 
 !smoke/chem arrays - no if-defs in module_bl_mynnedmf.F90, so must define arrays
+!smoke/chem: disclaimer: all smoke-related variables are still
+!considered under development in CCPP. Until that work is
+!completed, these flags/arrays must be kept hard-coded as is.
 #if (WRF_CHEM == 1)
+ logical, intent(in) :: mix_chem
+ integer, intent(in) :: nchem, ndvel, kdvel, num_vert_mix
+ logical, parameter  :: enh_mix=.false.
  real(kind_phys), dimension(ims:ime,kms:kme,jms:jme,nchem), intent(inout) :: chem3d
  real(kind_phys), dimension(ims:ime,kdvel,jms:jme, ndvel),  intent(in)    :: vd3d
- real(kind_phys), dimension(kms:kme,nchem)  :: chem
- real(kind_phys), dimension(ndvel)          :: vd
- real(kind_phys), dimension(ims:ime,jms:jme):: frp_mean, emis_ant_no
 #else
- real(kind_phys), dimension(kms:kme,nchem)  :: chem
+ logical, parameter  :: mix_chem=.false.
+ logical, parameter  :: enh_mix=.false.
+ integer, parameter  :: nchem=2, ndvel=2, kdvel=1, num_vert_mix = 1
+#endif
+ real(kind_phys), dimension(kms:kme,nchem)  :: chem, settle1
  real(kind_phys), dimension(ndvel)          :: vd
  real(kind_phys), dimension(ims:ime,jms:jme):: frp_mean, emis_ant_no
-#endif
+!from MPAS driver:
+! logical,intent(in),optional:: mix_chem
+! logical::mix_chem1
+! integer,intent(in),optional:: nchem,ndvel
+! integer::nchem1,ndvel1
+! real(kind=kind_phys),intent(in),dimension(:,:),  optional:: frp_mean,emis_ant_no
+! real(kind=kind_phys),intent(in),dimension(:,:,:),optional:: vd3d
+! real(kind=kind_phys),intent(inout),dimension(:,:,:,:),optional:: chem3d,settle3d
+! real(kind=kind_phys),allocatable,dimension(:):: vd1
+! real(kind=kind_phys),allocatable,dimension(:,:):: chem1,settle1 
+
+!Generic scalar array support (not yet connected to WRF, but any new scalars that need to be mixed
+!(locally and nonlocally) will need to come through this variables with bl_mynn_mixscalars=1.
+ integer, parameter :: nscalars=1
+ real(kind=kind_phys),dimension(kts:kte,nscalars):: scalars 
 
 !MYNN-2D
  real(kind_phys), dimension(ims:ime,jms:jme), intent(in) ::                       &
        xland,ts,qsfc,ps,ch,hfx,qfx,ust,wspd,znt,                                  &
        uoce,voce
  real(kind_phys), dimension(ims:ime,jms:jme), optional, intent(out) ::            &
-       maxwidth,maxmf,ztop_plume
+      maxwidth,maxmf,ztop_plume,excess_h,excess_q,                                &
+      maxmf_dd,maxwidth_dd,maxtkeprod,cldtop_cooling,ent_eff
  real(kind_phys), dimension(ims:ime,jms:jme), intent(out) ::                      &
        pblh
  integer, dimension(ims:ime,jms:jme), intent(out) ::                              &
@@ -253,7 +260,8 @@
  real(kind_phys), dimension(its:ite,kts:kte,jts:jte) :: ozone,rO3blten
  real(kind_phys):: xland1,ts1,qsfc1,ps1,ch1,hfx1,qfx1,ust1,wspd1,                 &
        znt1,uoce1,voce1,pblh1,maxwidth1,maxmf1,ztop_plume1,                       &
-       frp1,emis1
+       frp1,emis1,excess_h1,excess_q1,maxmf_dd1,maxtkeprod1,maxwidth_dd1,         &
+       cldtop_cooling1,ent_eff1
  integer   :: kpbl1
       
 !ccpp-requirements, but kept local, since WRF doesn't use them
@@ -273,68 +281,70 @@
  itf=MIN0(ITE,IDE-1)
 
  !For now, initialized bogus array
- ozone            =0.0
- rO3blten         =0.0
- kzero            =0.0
+ ozone            =zero
+ rO3blten         =zero
+ kzero            =zero
  !initialize subgrid clouds:
- qc_bl1           =0.0
- qi_bl1           =0.0
- cldfra_bl1       =0.0
+ qc_bl1           =zero
+ qi_bl1           =zero
+ cldfra_bl1       =zero
  !spp
- pattern_spp_pbl1 =0.0
+ pattern_spp_pbl1 =zero
  !turbulence properties
- qke1             =0.0
- qke_adv1         =0.0
- el1              =0.0
- sh1              =0.0
- sm1              =0.0
- kh1              =0.0
- km1              =0.0
- tsq1             =0.0
- qsq1             =0.0
- cov1             =0.0
- !tke budget
- dqke1            =0.0
- qWT1             =0.0
- qSHEAR1          =0.0
- qBUOY1           =0.0
- qDISS1           =0.0
- !mass-flux arrays
- edmf_a1          =0.0
- edmf_w1          =0.0
- edmf_qt1         =0.0
- edmf_thl1        =0.0
- edmf_ent1        =0.0
- edmf_qc1         =0.0
- sub_thl1         =0.0
- sub_sqv1         =0.0
- det_thl1         =0.0
- det_sqv1         =0.0
+ qke1             =zero
+ qke_adv1         =zero
+ el1              =zero
+ sh1              =zero
+ sm1              =zero
+ kh1              =zero
+ km1              =zero
+ tsq1             =zero
+ qsq1             =zero
+ cov1             =zero
+ !tke budget (optional arrays)
+ if (tke_budget .eq. 1) then
+    allocate(dqke1(kts:kte),    source=zero)
+    allocate(qwt1(kts:kte),     source=zero)
+    allocate(qshear1(kts:kte),  source=zero)
+    allocate(qbuoy1(kts:kte),   source=zero)
+    allocate(qdiss1(kts:kte),   source=zero)
+ endif
+ !1d mass-flux arrays - most are used in the scheme, so no toptional
+ edmf_a1          =zero
+ edmf_w1          =zero
+ edmf_qt1         =zero
+ edmf_thl1        =zero
+ edmf_ent1        =zero
+ edmf_qc1         =zero
+ sub_thl1         =zero
+ sub_sqv1         =zero
+ det_thl1         =zero
+ det_sqv1         =zero
  !moist species
- qv1              =0.0
- qc1              =0.0
- qi1              =0.0
- qs1              =0.0
- qnc1             =0.0
- qni1             =0.0
- qnwfa1           =0.0
- qnifa1           =0.0
- qnbca1           =0.0
- ozone1           =0.0
+ qv1              =zero
+ qc1              =zero
+ qi1              =zero
+ qs1              =zero
+ qnc1             =zero
+ qni1             =zero
+ qnwfa1           =zero
+ qnifa1           =zero
+ qnbca1           =zero
+ ozone1           =zero
  !1d (non-optional) tendencies
- du1              =0.0
- dv1              =0.0
- dth1             =0.0
- dqv1             =0.0
- dqc1             =0.0
- dqi1             =0.0
- dqs1             =0.0
- dqni1            =0.0
- dqnc1            =0.0
- dqnwfa1          =0.0
- dqnifa1          =0.0
- dqnbca1          =0.0
- dozone1          =0.0
+ du1              =zero
+ dv1              =zero
+ dth1             =zero
+ dqv1             =zero
+ dqc1             =zero
+ dqi1             =zero
+ dqs1             =zero
+ dqni1            =zero
+ dqnc1            =zero
+ dqnwfa1          =zero
+ dqnifa1          =zero
+ dqnbca1          =zero
+ dozone1          =zero
 
  !---------------------------------------
  !Begin looping in the i- and j-direction
@@ -372,6 +382,13 @@
          maxwidth1      = maxwidth(i,j)
          maxmf1         = maxmf(i,j)
          ztop_plume1    = ztop_plume(i,j)
+         excess_h1      = excess_h(i,j)
+         excess_q1      = excess_q(i,j)
+         maxmf_dd1      = maxmf_dd(i,j)
+         maxwidth_dd1   = maxwidth_dd(i,j)
+         maxtkeprod1    = maxtkeprod(i,j)
+         cldtop_cooling1= cldtop_cooling(i,j)
+         ent_eff1       = ent_eff(i,j)
       endif
       !check for unearthly incoming surface fluxes. These values are only surpassed
       !when the model is on the brink of crashing. If these limits are being surpassed,
@@ -397,7 +414,7 @@
          qfx1 = -3e-4
       endif
       
-      !spp input                                                                                                                                                                                  
+      !spp input
       if (spp_pbl > 0) then
          do k=kts,kte
             pattern_spp_pbl1(k) = pattern_spp_pbl(i,k,j)
@@ -407,13 +424,11 @@
       !when NOT cold-starting on the first time step, update input
       if (initflag .eq. 0 .or. restart) THEN
          !update sgs cloud info.
-         if (icloud_bl > 0) then
-            do k=kts,kte
-               qc_bl1(k)     = qc_bl(i,k,j)
-               qi_bl1(k)     = qi_bl(i,k,j)
-               cldfra_bl1(k) = cldfra_bl(i,k,j)
-            enddo
-         endif
+         do k=kts,kte
+            qc_bl1(k)     = qc_bl(i,k,j)
+            qi_bl1(k)     = qi_bl(i,k,j)
+            cldfra_bl1(k) = cldfra_bl(i,k,j)
+         enddo
 
          !turbulennce variables
          do k=kts,kte
@@ -488,6 +503,7 @@
          do n=1,nchem
          do k=kts,kte
             chem(k,n)=chem3d(i,k,j,n)
+            settle1(k,n)=zero
          enddo
          enddo
 
@@ -496,17 +512,21 @@
             vd(n) = vd3d(i,1,j,n)
          enddo
       endif
-      frp_mean    = 0.0
-      emis_ant_no = 0.0
+      frp_mean    = zero
+      emis_ant_no = zero
 #else
-      chem        = 0.0
-      vd          = 0.0
-      frp_mean    = 0.0
-      emis_ant_no = 0.0
+      chem        = zero
+      settle1     = zero
+      vd          = zero
+      frp_mean    = zero
+      emis_ant_no = zero
 #endif
       frp1        = frp_mean(i,j)
       emis1       = emis_ant_no(i,j)
 
+      !generic scalar array support
+      scalars     = zero
+      
       !find/fix negative mixing ratios
 !      call moisture_check2(kte, delt,                 &
 !                           delp(i,:), exner(i,:,j),   &
@@ -529,7 +549,7 @@
             sqc1            = sqc1          , sqi1        = sqi1          , sqs1        = sqs1         , &
             qnc1            = qnc1          , qni1        = qni1          , qnwfa1      = qnwfa1       , &
             qnifa1          = qnifa1        , qnbca1      = qnbca1        , ozone1      = ozone1       , &
-            p1              = p1            , ex1         = ex1           , rho1        = rho1         , &
+            pres1           = p1            , ex1         = ex1           , rho1        = rho1         , &
             tk1             = tk1           , xland       = xland1        , ts          = ts1          , &
             qsfc            = qsfc1         , ps          = ps1           , ust         = ust1         , &
             ch              = ch1           , hfx         = hfx1          , qfx         = qfx1         , &
@@ -551,29 +571,34 @@
             sub_thl1        = sub_thl1      , sub_sqv1    = sub_sqv1      , det_thl1    = det_thl1     , &
             det_sqv1        = det_sqv1      ,                                                            &
             maxwidth        = maxwidth1     , maxmf       = maxmf1        , ztop_plume  = ztop_plume1  , &
+            excess_h        = excess_h1     , excess_q    = excess_q1     , maxmf_dd    = maxmf_dd1    , &
+            maxtkeprod      = maxtkeprod1   , cldtop_cooling=cldtop_cooling1,ent_eff    = ent_eff1     , &
+            maxwidth_dd     = maxwidth_dd1  ,                                                            &
             flag_qc         = flag_qc       , flag_qi     = flag_qi       , flag_qs     = flag_qs      , &
             flag_ozone      = flag_ozone    , flag_qnc    = flag_qnc      , flag_qni    = flag_qni     , &
             flag_qnwfa      = flag_qnwfa    , flag_qnifa  = flag_qnifa    , flag_qnbca  = flag_qnbca   , &
-            pattern_spp_pbl1= pattern_spp_pbl1,                                                          &
+            pattern_spp_pbl1= pattern_spp_pbl1, scalars   = scalars       , nscalars    = nscalars     , &
 !#if(WRF_CHEM == 1)
-            mix_chem        = mix_chem      , enh_mix     = enh_mix       , rrfs_sd     = rrfs_sd      , &
-            smoke_dbg       = smoke_dbg     , nchem       = nchem         , kdvel       = kdvel        , &
-            ndvel           = ndvel         , chem        = chem          , emis_ant_no = emis1        , &
-            frp             = frp1          , vdep        = vd                                         , &
+            mix_chem        = mix_chem      , enh_mix     = enh_mix       , nchem       = nchem        , &
+            ndvel           = ndvel         , chem1       = chem          , emis_ant_no = emis1        , &
+            frp             = frp1          , vdep        = vd            , settle1     = settle1      , &
 !#endif
             bl_mynn_tkeadvect  = bl_mynn_tkeadvect    , &
             tke_budget         = tke_budget           , &
             bl_mynn_cloudpdf   = bl_mynn_cloudpdf     , &
             bl_mynn_mixlength  = bl_mynn_mixlength    , &
-            closure            = bl_mynn_closure      , &
+            bl_mynn_closure    = bl_mynn_closure      , &
             bl_mynn_edmf       = bl_mynn_edmf         , &
+            bl_mynn_edmf_dd    = bl_mynn_edmf_dd      , &
             bl_mynn_edmf_mom   = bl_mynn_edmf_mom     , &
             bl_mynn_edmf_tke   = bl_mynn_edmf_tke     , &
             bl_mynn_mixscalars = bl_mynn_mixscalars   , &
+            bl_mynn_mixaerosols= bl_mynn_mixaerosols  , &
+            bl_mynn_mixnumcon  = bl_mynn_mixnumcon    , &
             bl_mynn_output     = bl_mynn_output       , &
             bl_mynn_cloudmix   = bl_mynn_cloudmix     , &
             bl_mynn_mixqt      = bl_mynn_mixqt        , &
-            icloud_bl          = icloud_bl            , &
+            bl_mynn_ess        = bl_mynn_ess          , &
             spp_pbl            = spp_pbl              , &
             kts = kts , kte = kte , errmsg = errmsg , errflg = errflg )
 
@@ -608,6 +633,13 @@
          maxwidth(i,j)    = maxwidth1
          maxmf(i,j)       = maxmf1
          ztop_plume(i,j)  = ztop_plume1
+         excess_h(i,j)    = excess_h1
+         excess_q(i,j)	  = excess_q1
+         maxmf_dd(i,j)    = maxmf_dd1
+         maxwidth_dd(i,j) = maxwidth_dd1
+         maxtkeprod(i,j)  = maxtkeprod1
+         cldtop_cooling(i,j)=cldtop_cooling1
+         ent_eff(i,j)     = ent_eff1
       endif
 
       !- Update 3d tendencies (already converted spec hum back to mixing ratio):
@@ -663,13 +695,11 @@
       endif
 
      !- Collect 3D ouput:
-      if (icloud_bl > 0) then
-         do k=kts,kte
-            qc_bl(i,k,j)     = qc_bl1(k)/(1.0 - sqv1(k))
-            qi_bl(i,k,j)     = qi_bl1(k)/(1.0 - sqv1(k))
-            cldfra_bl(i,k,j) = cldfra_bl1(k)
-         enddo
-      endif
+      do k=kts,kte
+         qc_bl(i,k,j)     = qc_bl1(k)/(one - sqv1(k))
+         qi_bl(i,k,j)     = qi_bl1(k)/(one - sqv1(k))
+         cldfra_bl(i,k,j) = cldfra_bl1(k)
+      enddo
 
       if (tke_budget .eq. 1) then
          do k=kts,kte
@@ -709,6 +739,14 @@
    enddo  !end j-loop
    enddo  !end i-loop
 
+   if (tke_budget .eq. 1) then
+      deallocate(dqke1     )
+      deallocate(qwt1      )
+      deallocate(qshear1   )
+      deallocate(qbuoy1    )
+      deallocate(qdiss1    )
+   endif
+ 
    if (debug) then
       print*,"In mynnedmf_driver, at end"
    endif
@@ -729,22 +767,24 @@
   ! Note that (qv,qc,qi,th) are the final state variables after
   ! applying corresponding input tendencies and corrective tendencies.
 
+    use module_bl_mynnedmf_common, only: kind_phys,xlvcp,xlscp,zero,two,p5
+
     implicit none
-    integer,  intent(in)     :: kte
-    real, intent(in)     :: delt
-    real, dimension(kte), intent(in)     :: dp
-    real, dimension(kte), intent(in)     :: exner
-    real, dimension(kte), intent(inout)  :: qv, qc, qi, th
+    integer,         intent(in)     :: kte
+    real(kind_phys), intent(in)     :: delt
+    real(kind_phys), dimension(kte), intent(in)     :: dp
+    real(kind_phys), dimension(kte), intent(in)     :: exner
+    real(kind_phys), dimension(kte), intent(inout)  :: qv, qc, qi, th
     integer   k
-    real ::  dqc2, dqi2, dqv2, sum, aa, dum
-    real, parameter :: qvmin1= 1e-8,    & !min at k=1
-                       qvmin = 1e-20,   & !min above k=1
-                       qcmin = 0.0,     &
-                       qimin = 0.0
+    real(kind_phys) ::  dqc2, dqi2, dqv2, sum, aa, dum
+    real(kind_phys), parameter :: qvmin1= 1e-8,    & !min at k=1
+                                  qvmin = 1e-20,   & !min above k=1
+                                  qcmin = 0.0,     &
+                                  qimin = 0.0
 
     do k = kte, 1, -1  ! From the top to the surface
-       dqc2 = max(0.0, qcmin-qc(k)) !qc deficit (>=0)
-       dqi2 = max(0.0, qimin-qi(k)) !qi deficit (>=0)
+       dqc2 = max(zero, qcmin-qc(k)) !qc deficit (>=0)
+       dqi2 = max(zero, qimin-qi(k)) !qi deficit (>=0)
 
        !update species
        qc(k)  = qc(k)  +  dqc2
@@ -759,12 +799,12 @@
 
        !then fix qv if lending qv made it negative
        if (k .eq. 1) then
-          dqv2   = max(0.0, qvmin1-qv(k)) !qv deficit (>=0)
+          dqv2   = max(zero, qvmin1-qv(k)) !qv deficit (>=0)
           qv(k)  = qv(k)  + dqv2
           qv(k)  = max(qv(k),qvmin1)
-          dqv2   = 0.0
+          dqv2   = zero
        else
-          dqv2   = max(0.0, qvmin-qv(k)) !qv deficit (>=0)
+          dqv2   = max(zero, qvmin-qv(k))  !qv deficit (>=0)
           qv(k)  = qv(k)  + dqv2
           qv(k-1)= qv(k-1)  - dqv2*dp(k)/dp(k-1)
           qv(k)  = max(qv(k),qvmin)
@@ -777,14 +817,14 @@
     ! extracted from all the layers that has 'qv > 2*qvmin'. This fully
     ! preserves column moisture.
     if( dqv2 .gt. 1.e-20 ) then
-        sum = 0.0
+        sum = zero
         do k = 1, kte
-           if( qv(k) .gt. 2.0*qvmin ) sum = sum + qv(k)*dp(k)
+           if( qv(k) .gt. two*qvmin ) sum = sum + qv(k)*dp(k)
         enddo
-        aa = dqv2*dp(1)/max(1.e-20,sum)
-        if( aa .lt. 0.5 ) then
+        aa = dqv2*dp(1)/max(1.e-20_kind_phys,sum)
+        if( aa .lt. p5 ) then
             do k = 1, kte
-               if( qv(k) .gt. 2.0*qvmin ) then
+               if( qv(k) .gt. two*qvmin ) then
                    dum    = aa*qv(k)
                    qv(k)  = qv(k) - dum
                endif
@@ -805,7 +845,8 @@ END SUBROUTINE moisture_check2
 !!
  subroutine mynnedmf_pre_run(kte,f_qc,f_qi,f_qs,qv,qc,qi,qs,sqv,sqc,sqi,sqs,errmsg,errflg)
 !=================================================================================================================
-
+   use module_bl_mynnedmf_common, only: kind_phys,zero,one
+   
 !---  input arguments:
  logical,intent(in):: &
     f_qc,      &              ! if true,the physics package includes the cloud liquid water mixing ratio.
@@ -814,7 +855,7 @@ END SUBROUTINE moisture_check2
 
  integer,intent(in):: kte
 
- real(kind=kind_phys),intent(in),dimension(1:kte):: &
+ real(kind_phys),intent(in),dimension(1:kte):: &
     qv,        &              !
     qc,        &              !
     qi,        &              !
@@ -827,7 +868,7 @@ END SUBROUTINE moisture_check2
  integer,intent(out):: &
     errflg                    ! output error flag (-).
 
- real(kind=kind_phys),intent(out),dimension(1:kte):: &
+ real(kind_phys),intent(out),dimension(1:kte):: &
     sqv,       &              !
     sqc,       &              !
     sqi,       &              !
@@ -840,29 +881,29 @@ END SUBROUTINE moisture_check2
 
 !---  initialization:
  do k = kts,kte
-    sqc(k) = 0._kind_phys
-    sqi(k) = 0._kind_phys
+    sqc(k) = zero
+    sqi(k) = zero
  enddo
 
 !---  conversion from water vapor mixing ratio to specific humidity:
  do k = kts,kte
-    sqv(k) = qv(k)/(1.+qv(k))
+    sqv(k) = qv(k)/(one+qv(k))
  enddo
 
 !---  conversion from cloud liquid water,cloud ice,and snow mixing ratios to specific contents:
  if(f_qc) then
     do k = kts,kte
-       sqc(k) = qc(k)/(1.+qv(k))
+       sqc(k) = qc(k)/(one+qv(k))
     enddo
  endif
  if(f_qi) then
     do k = kts,kte
-       sqi(k) = qi(k)/(1.+qv(k))
+       sqi(k) = qi(k)/(one+qv(k))
     enddo
  endif
  if(f_qs) then
     do k = kts,kte
-       sqs(k) = qs(k)/(1.+qv(k))
+       sqs(k) = qs(k)/(one+qv(k))
     enddo
  endif
 
@@ -877,7 +918,8 @@ END SUBROUTINE moisture_check2
 !!
  subroutine mynnedmf_post_run(kte,f_qc,f_qi,f_qs,delt,qv,qc,qi,qs,dqv,dqc,dqi,dqs,errmsg,errflg)
 !=================================================================================================================
-
+   use module_bl_mynnedmf_common, only: kind_phys,zero,one
+   
 !---  input arguments:
  logical,intent(in):: &
     f_qc, &                   ! if true,the physics package includes the cloud liquid water mixing ratio.
@@ -915,35 +957,35 @@ END SUBROUTINE moisture_check2
 !-----------------------------------------------------------------------------------------------------------------
 !---  initialization:
  do k = kts,kte
-    sq = qv(k)/(1.+qv(k))      !conversion of qv at time-step n from mixing ratio to specific humidity.
+    sq = qv(k)/(one+qv(k))     !conversion of qv at time-step n from mixing ratio to specific humidity.
     sqv(k) = sq + dqv(k)*delt  !calculation of specific humidity at time-step n+1.
-    rq = sqv(k)/(1.-sqv(k))    !conversion of qv at time-step n+1 from specific humidity to mixing ratio.
+    rq = sqv(k)/(one-sqv(k))   !conversion of qv at time-step n+1 from specific humidity to mixing ratio.
     dqv(k) = (rq - qv(k))/delt !calculation of the tendency.
  enddo
 
  if (f_qc) then
     do k = kts,kte
-       sq = qc(k)/(1.+qv(k))
+       sq = qc(k)/(one+qv(k))
        sqc(k) = sq + dqc(k)*delt
-       rq  = sqc(k)*(1.+sqv(k))
+       rq  = sqc(k)*(one+sqv(k))
        dqc(k) = (rq - qc(k))/delt
     enddo
  endif
 
  if (f_qi) then
     do k = kts,kte
-       sq = qi(k)/(1.+qv(k))
+       sq = qi(k)/(one+qv(k))
        sqi(k) = sq + dqi(k)*delt
-       rq = sqi(k)*(1.+sqv(k))
+       rq = sqi(k)*(one+sqv(k))
        dqi(k) = (rq - qi(k))/delt
     enddo
  endif
 
  if (f_qs) then
     do k = kts,kte
-       sq = qs(k)/(1.+qv(k))
+       sq = qs(k)/(one+qv(k))
        sqs(k) = sq + dqs(k)*delt
-       rq = sqs(k)*(1.+sqv(k))
+       rq = sqs(k)*(one+sqv(k))
        dqs(k) = (rq - qs(k))/delt
     enddo
  endif

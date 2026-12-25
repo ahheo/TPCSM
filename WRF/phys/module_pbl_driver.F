@@ -11,10 +11,10 @@ CONTAINS
    SUBROUTINE pbl_driver(                                          &
                   itimestep,dt,u_frame,v_frame                     &
                  ,bldt,curr_secs,adapt_step_flag                   &
-                 ,bldtacttime                                      &
+                 ,bldtacttime                                      & 
                  ,rublten,rvblten,rthblten                         &
                  ,tsk,xland,znt                                    &
-                 ,ht                                               &
+                 ,ht                                               &   
                  ,ust,pblh,hfx,qfx,grdflx,hpbl_hold                &
                  ,u_phy,v_phy,w,th_phy,rho                         &
                  ,p_phy,pi_phy,p8w,t_phy,dz8w,z                    &
@@ -28,9 +28,15 @@ CONTAINS
                  ,kpbl,mixht,ct,lh,snow,xice                       &
                  ,znu, znw, mut, p_top                             &
                  ,ctopo,ctopo2,windfarm_opt,power                  &
+                 ! THE FOLLOWING LINES OF CODE ARE LICENSED UNDER doc/licenses/fraunhofer_license.txt
+                 ,thrust                                           &
+                 ! END LICENSE
                  ,windfarm_wake_model, windfarm_overlap_method     &
                  ,ysu_topdown_pblmix                               &
                  ,shinhong_tke_diag                                &
+                 ,shinhong_scu_mixing                              &
+                 ,shinhong_nonlocal_flux                           &
+                 ,shinhong_ke_dissipation                          &
               ! OPTIONAL for TEMF scheme
                  ,te_temf,km_temf,kh_temf                     &
                  ,shf_temf,qf_temf,uw_temf,vw_temf                &
@@ -41,20 +47,25 @@ CONTAINS
               ! MYNN
                  ,qke,Sh3d,Sm3d                                    &
                  ,qke_adv,bl_mynn_tkeadvect                        &
-                 ,tsq,qsq,cov,rmol,ch,qcg,grav_settling            &
+                 ,tsq,qsq,cov,rmol,ch,qcg,grav_settling            & 
                  ,dqke,qWT,qSHEAR,qBUOY,qDISS,tke_budget           &
                  ,bl_mynn_closure,bl_mynn_cloudpdf                 &
                  ,bl_mynn_mixlength                                &
-                 ,icloud_bl,qc_bl,qi_bl,cldfra_bl                  &
-                 ,bl_mynn_edmf,bl_mynn_edmf_mom,bl_mynn_edmf_tke   &
-                 ,bl_mynn_mixscalars,bl_mynn_output                &
-                 ,bl_mynn_cloudmix,bl_mynn_mixqt                   &
+                 ,qc_bl,qi_bl,cldfra_bl                            &
+                 ,bl_mynn_edmf,bl_mynn_edmf_dd                     &
+                 ,bl_mynn_edmf_mom,bl_mynn_edmf_tke                &
+                 ,bl_mynn_mixscalars,bl_mynn_mixaerosols           &
+                 ,bl_mynn_mixnumcon,bl_mynn_output                 &
+                 ,bl_mynn_cloudmix,bl_mynn_mixqt,bl_mynn_ess       &
                  ,edmf_a,edmf_w,edmf_thl                           &
                  ,edmf_qt,edmf_ent,edmf_qc                         &
                  ,sub_thl3D,sub_sqv3D                              &
                  ,det_thl3D,det_sqv3D                              &
                  ,vdfg                                             &
                  ,maxwidth,maxMF,ztop_plume                        &
+                 ,excess_h,excess_q                                &
+                 ,maxmf_dd,maxwidth_dd,maxtkeprod                  &
+                 ,cldtop_cooling,ent_eff                           &
                  ,spp_pbl,pattern_spp_pbl                          &
               ! EEPS
                  ,pek,pep,pek_adv,pep_adv                          &
@@ -64,11 +75,12 @@ CONTAINS
                  ,i_start,i_end, j_start,j_end, kts,kte, num_tiles &
              ! Optional
                  ,hol, mol, regime                                 &
-             ! Optional gravity-wave drag
+             ! Optional gravity-wave drag             
                  ,gwd_opt,gwd_diags                                &
+                 ,dx_factor,if_nonhyd                              &
                  ,dtaux3d,dtauy3d                                  &
                  ,dusfcg,dvsfcg,var2d,oc12d                        &
-                 ,oa1,oa2,oa3,oa4,ol1,ol2,ol3,ol4                  &
+                 ,oa1,oa2,oa3,oa4,ol1,ol2,ol3,ol4,elvmax           &
 !>>>CL: for tofd ! Optional
                  ,tofd_opt,sdfor_gds4_sfc,var_sso                  &
 !<<<CL
@@ -113,9 +125,9 @@ CONTAINS
 ! variables  for GBM PBL
                ,exch_tke, rthraten                         &
                ,a_e_bep,b_e_bep,dlg_bep,dl_u_bep           &
-               ,mfshconv, massflux_EDKF, entr_EDKF, detr_EDKF    &
+               ,mfshconv, massflux_EDKF, entr_EDKF, detr_EDKF    & 
                ,thl_up, thv_up, rt_up ,rv_up, rc_up, u_up, v_up    &
-               ,frac_up,rc_mf                                      &
+               ,frac_up,rc_mf                                      & 
 ! Wind Turbine Parameterizations
                ,phb,xlat_u,xlong_u,xlat_v,xlong_v,id                 &
 ! WRF-Solar EPS
@@ -132,7 +144,7 @@ CONTAINS
                , tpert2d,qpert2d,wpert2d,wsedl3d                     &
                , turbtype3d,smaw3d                                   &
                , fnm,fnp                                             &
-! variables required for camuwpbl scheme (optional)
+! variables required for camuwpbl scheme (optional)               
                ,qnc_curr,f_qnc,qni_curr,f_qni,rqniblten              &
                ,IS_CAMMGMP_USED                                      &
 ! for grims shallow convection with ysupbl/MYNN
@@ -153,9 +165,10 @@ CONTAINS
 ! END FASDAS
 !
 !>>>CL: for gpdf
-              ,leng3d, shi3d, smi3d, wstarPBL2d ) ! mxgang 20250408
+              ,leng3d, shi3d, smi3d, wstarPBL2d                      &
 !<<<CL
-
+                                                                     )
+       
 !------------------------------------------------------------------
 #if (EM_CORE==1)
    USE module_state_description, ONLY :                            &
@@ -273,19 +286,19 @@ CONTAINS
 ! QNC        cloud Liq number concentration (#/kg) !For CAMUWPBL scheme
 ! QNI        cloud ice number concentration (#/kg) !For CAMUWPBL scheme
 !-----------------------------------------------------------------
-!-- RUBLTEN       U tendency due to
+!-- RUBLTEN       U tendency due to 
 !                 PBL parameterization (m/s^2)
-!-- RVBLTEN       V tendency due to
+!-- RVBLTEN       V tendency due to 
 !                 PBL parameterization (m/s^2)
-!-- RTHBLTEN      Theta tendency due to
+!-- RTHBLTEN      Theta tendency due to 
 !                 PBL parameterization (K/s)
-!-- RQVBLTEN      Qv tendency due to
+!-- RQVBLTEN      Qv tendency due to 
 !                 PBL parameterization (kg/kg/s)
-!-- RQCBLTEN      Qc tendency due to
+!-- RQCBLTEN      Qc tendency due to 
 !                 PBL parameterization (kg/kg/s)
-!-- RQIBLTEN      Qi tendency due to
+!-- RQIBLTEN      Qi tendency due to 
 !                 PBL parameterization (kg/kg/s)
-!-- RQNIBLTEN     Qni tendency due to
+!-- RQNIBLTEN     Qni tendency due to 
 !                 PBL parameterization (#/kg/s) !For CAMUWPBL scheme
 !-- id            WRF grid id  (optional, only needed by turbine drag schemes)
 !-- itimestep     number of time steps
@@ -309,7 +322,7 @@ CONTAINS
 !-- QFX           upward moisture flux at the surface (kg/m^2/s)
 !-- REGIME        flag indicating PBL regime (stable, unstable, etc.)
 !-- exch_m        exchange coefficient for momentum, m^2/s
-!-- exch_h        exchange coefficient for heat, K m/s
+!-- exch_h        exchange coefficient for heat, K m/s 
 !-- exch_tke      exchange coeff. for TKE [enhanced], m^2/s (gbmpbl scheme)
 !-- rthraten      tendency from radiation, used in GBM PBL scheme
 !-- akhs          sfc exchange coefficient of heat/moisture from MYJ
@@ -361,12 +374,12 @@ CONTAINS
 !-- DT            time step (second)
 !-- n_moist       number of moisture species
 !-- PSFC          pressure at the surface (Pa)
-!-- TSLB
+!-- TSLB          
 !-- ZS
 !-- DZS
 !-- num_soil_layers number of soil layer
 !-- IFSNOW      ifsnow=1 for snow-cover effects
-!-- z_at_w      Height above sea level at layer interfaces (m)
+!-- z_at_w      Height above sea level at layer interfaces (m) 
 !-- cldfra      Cloud fraction [unitless]
 !-- cldfra_old_mp      Cloud fraction [unitless]
 !-- rthratenlw  Tendency for LW ( K/s)
@@ -376,7 +389,7 @@ CONTAINS
 !-- qpert2d     Convective humidity excess (kg/kg)
 !-- wpert2d     Turbulent velocity excess (m/s)
 !-- wsedl3d     Sedimentation velocity of stratiform liquid cloud droplet (m/s)
-!-- turbtype3d  Turbulent interface types [ no unit ]
+!-- turbtype3d  Turbulent interface types [ no unit ]  
 !-- smaw3d      Normalized Galperin instability function for momentum  ( 0<= <=4.964 and 1 at neutral ) [no units]
 !
 !-- P_QV          species index for water vapor
@@ -405,7 +418,7 @@ CONTAINS
 !-- kte           end index for k in tile
 !
 !******************************************************************
-!------------------------------------------------------------------
+!------------------------------------------------------------------ 
 !
 
 
@@ -427,6 +440,9 @@ CONTAINS
                INTENT(IN   )    ::                        LOWLYR
 !
    LOGICAL,      INTENT(IN   )    ::   warm_rain
+   LOGICAL,      INTENT(IN   )    ::   shinhong_scu_mixing
+   LOGICAL,      INTENT(IN   )    ::   shinhong_nonlocal_flux
+   LOGICAL,      INTENT(IN   )    ::   shinhong_ke_dissipation
    LOGICAL,      INTENT(IN   )    ::   is_CAMMGMP_used !BSINGH:01/31/2013: Added for CAMUWPBL
    LOGICAL,    OPTIONAL,   INTENT(IN   )    ::   restart,cycling !used by mynn
 
@@ -440,7 +456,7 @@ CONTAINS
    REAL,       INTENT(IN   ),OPTIONAL    ::     bldt
    REAL,       INTENT(IN   ),OPTIONAL    ::     curr_secs
    LOGICAL,    INTENT(IN   ),OPTIONAL    ::     adapt_step_flag
-   REAL,       INTENT(INOUT),OPTIONAL    ::     bldtacttime
+   REAL,       INTENT(INOUT),OPTIONAL    ::     bldtacttime  
 ! Optional for Wind Turbine Parameterizations
    REAL, DIMENSION( ims:ime, kms:kme ,jms:jme ), &
          INTENT(IN), OPTIONAL    :: phb
@@ -475,7 +491,7 @@ CONTAINS
 !1D variables required for CAMUWPBL scheme
    REAL , DIMENSION( kms:kme ) ,                                      &
         INTENT(IN   ) , OPTIONAL ::                                        fnm,  & !Factors for interpolation at "w" grid (interfaces)
-                                                                fnp
+                                                                fnp                                                                  
 !3D Variables for camuwpbl scheme
     REAL,       DIMENSION( ims:ime, kms:kme, jms:jme ),           &
                INTENT(IN   ), OPTIONAL    ::              z_at_w, &
@@ -555,6 +571,9 @@ CONTAINS
                                                             VOCE, &
                                                               T2, &
                                                            POWER, &
+                                                           ! THE FOLLOWING LINES OF CODE ARE LICENSED UNDER doc/licenses/fraunhofer_license.txt
+                                                           THRUST, &
+                                                           ! END LICENSE
                                                             WSPD
    REAL,       DIMENSION( ims:ime, jms:jme )                    , &
                INTENT(INOUT)    ::                     HPBL_HOLD
@@ -590,13 +609,16 @@ CONTAINS
                                      bl_mynn_cloudpdf,         &
                                      bl_mynn_mixlength,        &
                                      bl_mynn_edmf,             &
+                                     bl_mynn_edmf_dd,          &
                                      bl_mynn_edmf_mom,         &
                                      bl_mynn_edmf_tke,         &
                                      bl_mynn_mixscalars,       &
+                                     bl_mynn_mixaerosols,      &
+                                     bl_mynn_mixnumcon,        &
                                      bl_mynn_output,           &
                                      bl_mynn_cloudmix,         &
                                      bl_mynn_mixqt,            &
-                                     icloud_bl,                &
+                                     bl_mynn_ess,              &
                                      tke_budget
 
    REAL, OPTIONAL, INTENT(IN)  :: bl_mynn_closure
@@ -607,9 +629,10 @@ CONTAINS
 
    REAL, DIMENSION( ims:ime , jms:jme ), OPTIONAL,              &
         &    INTENT(INOUT)::                               vdfg
-
    REAL, OPTIONAL, DIMENSION( ims:ime , jms:jme ),              &
-        &    INTENT(OUT) ::           maxwidth,maxMF,ztop_plume
+        &    INTENT(OUT) ::          maxwidth,maxMF,ztop_plume, &
+                    maxmf_dd,maxtkeprod,cldtop_cooling,ent_eff, &
+                                 maxwidth_dd,excess_h,excess_q
 
     REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ),     &
            INTENT(INOUT) ::         qnwfa_curr,qnifa_curr,qnbca_curr
@@ -625,7 +648,7 @@ CONTAINS
         & qcg,  ch
    REAL,    DIMENSION( ims:ime , jms:jme ), &
         &OPTIONAL, INTENT(INOUT) ::  rmol
-
+   
 
 
 !
@@ -666,12 +689,12 @@ CONTAINS
 
    REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::b_e_bep        ! Explicit component for the TKE
 
-   REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::dlg_bep        ! Height above ground (L_ground in formula (24) of the BLM paper).
+   REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::dlg_bep        ! Height above ground (L_ground in formula (24) of the BLM paper). 
    REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::dl_u_bep        ! Length scale (lb in formula (22) ofthe BLM paper).
-! urban surface and volumes
+! urban surface and volumes        
    REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::sf_bep           ! surfaces
    REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ), INTENT(INOUT) ::vl_bep            ! volumes
-
+ 
 ! Bep changes end
 !  New variables for TEMF scheme
    REAL, OPTIONAL, DIMENSION( ims:ime, kms:kme, jms:jme ),            &
@@ -736,6 +759,8 @@ CONTAINS
 !
    INTEGER,    OPTIONAL, INTENT(IN)    ::               gwd_opt,gwd_diags
    REAL,       OPTIONAL, INTENT(IN)    ::               p_top
+   REAL,       OPTIONAL, INTENT(IN)    ::               dx_factor
+   logical,    OPTIONAL, INTENT(IN)    ::               if_nonhyd
 !
   real,   dimension( ims:ime, kms:kme, jms:jme )                             , &
           optional                                                           , &
@@ -754,10 +779,12 @@ CONTAINS
   real,   dimension( ims:ime, jms:jme )                                      , &
           optional                                                           , &
              intent(in  )   ::                                          var2d, &
+                                                                       elvmax, &
                                                                         oc12d, &
                                                               oa1,oa2,oa3,oa4, &
                                                               ol1,ol2,ol3,ol4, &
                                                                     sina,cosa
+
 !>>>CL: for tofd
   real,   dimension( ims:ime, jms:jme )                                      , &
           optional                                                           , &
@@ -785,10 +812,10 @@ CONTAINS
    INTEGER, INTENT(IN) ::  mfshconv
 
    REAL,       DIMENSION( ims:ime, kms:kme, jms:jme ), OPTIONAL,  &
-               INTENT(OUT) ::    massflux_EDKF, entr_EDKF, detr_EDKF &
+               INTENT(OUT) ::    massflux_EDKF, entr_EDKF, detr_EDKF & 
                                      ,thl_up, thv_up, rt_up       &
                                      ,rv_up, rc_up, u_up, v_up    &
-                                     ,frac_up,rc_mf
+                                     ,frac_up,rc_mf  
 
     REAL , OPTIONAL   ,DIMENSION(ims:ime,kms:kme,jms:jme,num_tracer),INTENT(INOUT)   :: tracer
     REAL , OPTIONAL   ,DIMENSION(ims:ime,kms:kme,jms:jme,num_tracer),INTENT(INOUT)   :: tracer_tend
@@ -973,9 +1000,9 @@ CONTAINS
   radiation = .false.
   IF (ra_lw_physics .gt. 0) radiation = .true.
 
-!----
+!---- 
 ! CALCULATE CONSTANT
-
+ 
    DTMIN=DT/60.
 ! PBL schemes need PBL time step for updates
 
@@ -1027,7 +1054,7 @@ CONTAINS
      ALLOCATE (sf(ims:ime,kms:kme,jms:jme) )       ! surfaces
      ALLOCATE (vl(ims:ime,kms:kme,jms:jme) )       ! volumes
    ENDIF
-
+   
 ! SAVE OLD VALUES
 
    !$OMP PARALLEL DO   &
@@ -1086,22 +1113,22 @@ CONTAINS
 
       IF ( idiff.eq.1 ) THEN
 !Alberto
-! Here we should put a switch:
-! if we do not use BEP, just initialize the values of the a, and b to zero, except for the lowest model level,
-! where the heat and momentum fluxes are introduced
+! Here we should put a switch: 
+! if we do not use BEP, just initialize the values of the a, and b to zero, except for the lowest model level, 
+! where the heat and momentum fluxes are introduced         
 ! if we use BEP, use the values computed by BEP weigthed by the urban fraction.
 ! for the moment I put a simple "if" but it should be changed to a more elegant way after(using the CASE, maybe?)
 !!!!!!!!!!!!!!
-! This is the more general way to go, however some of these variables (e. g. a_t, a_q) may be zero nearly all time.
+! This is the more general way to go, however some of these variables (e. g. a_t, a_q) may be zero nearly all time. 
 ! if we need to be as tight as possible for the memory we can think how to reduce the storage.
 !!!!!!!!!!!!!!!!!!
 ! This stuff is becoming large, probably better to put in a subroutine
 !!!!!!!!!!!!!!!!!!!
 ! preparing the a, b, sf, and vl terms
-
-         IF (flag_bep) THEN
+         
+         IF (flag_bep) THEN    
            do j=j_start(ij),j_end(ij)
-           do i=i_start(ij),i_end(ij)
+           do i=i_start(ij),i_end(ij)            
            do k=kts,kte
              a_u(i,k,j)=a_u_bep(i,k,j)
              a_v(i,k,j)=a_v_bep(i,k,j)
@@ -1135,8 +1162,8 @@ CONTAINS
            sf(i,kte+1,j)=1.
 ! fix the values for the surface fluxes (source/sink terms)
 ! here for momentum the resolution is done implicitely
-! while for heat and moisture is done explicitely
-            a_u(i,1,j)=(-ust(I,J)*ust(I,J))/dz8w(i,1,j)/((u_phy(i,1,j)**2+v_phy(i,1,j)**2.)**.5)
+! while for heat and moisture is done explicitely 
+            a_u(i,1,j)=(-ust(I,J)*ust(I,J))/dz8w(i,1,j)/((u_phy(i,1,j)**2+v_phy(i,1,j)**2.)**.5)           
             a_v(i,1,j)=(-ust(I,J)*ust(I,J))/dz8w(i,1,j)/((u_phy(i,1,j)**2+v_phy(i,1,j)**2.)**.5)
             b_t(i,1,j)=hfx(i,j)/rho(i,1,j)/CP/dz8w(i,1,j)
             b_q(i,1,j)=qfx(i,j)/rho(i,1,j)/dz8w(i,1,j)
@@ -1149,18 +1176,18 @@ CONTAINS
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
            enddo
            enddo
-
+           
          ENDIF
 
-        endif
-
-
-
-!Alberto. From this point if some PBL scheme has a non local term
+        endif      
+                                           
+     
+ 
+!Alberto. From this point if some PBL scheme has a non local term 
 ! (not dependent on the local values of the variable)
 ! this can be added to b_t, b_q, or b_u, b_v.
-!!!!!!!!!!!!!!!!!!!
-
+!!!!!!!!!!!!!!!!!!!           
+ 
    ENDDO
    !$OMP END PARALLEL DO
 !
@@ -1317,33 +1344,44 @@ CONTAINS
                 PRESENT( hol      ) ) THEN
 !
              CALL shinhong(                                         &
-               U3D=u_phytmp,V3D=v_phytmp,TH3D=th_phy,T3D=t_phy      &
+               U3D=u_phytmp,V3D=v_phytmp,T3D=t_phy                  &
               ,QV3D=qv_curr,QC3D=qc_curr,QI3D=qi_curr               &
               ,P3D=p_phy,P3DI=p8w,PI3D=pi_phy                       &
               ,RUBLTEN=rublten,RVBLTEN=rvblten                      &
               ,RTHBLTEN=rthblten,RQVBLTEN=rqvblten                  &
               ,RQCBLTEN=rqcblten,RQIBLTEN=rqiblten                  &
-              ,FLAG_QI=flag_qi                                      &
+              ,FLAG_QI=flag_qi,FLAG_QC=flag_qc                      &
               ,CP=cp,G=g,ROVCP=rcp,RD=r_D,ROVG=rovg                 &
               ,DZ8W=dz8w,XLV=XLV,RV=r_v,PSFC=PSFC                   &
-              ,ZNU=znu,ZNW=znw,P_TOP=p_top                          &
               ,ZNT=znt,UST=ust,HPBL=pblh                            &
               ,PSIM=fm,PSIH=fhh,XLAND=xland                         &
               ,HFX=hfx,QFX=qfx                                      &
               ,U10=u10,V10=v10                                      &
+              ,UOCE=uoce,VOCE=voce                                  &
 ! paj
-              ,CTOPO=ctopo,CTOPO2=ctopo2                            &
-              ,SHINHONG_TKE_DIAG=shinhong_tke_diag                  &
+              ,shinhong_nonlocal_flux=shinhong_nonlocal_flux        &
+              ,shinhong_scu_mixing=shinhong_scu_mixing              &
+              ,shinhong_dissi_heating=shinhong_ke_dissipation       &
+              ,tke=tke_pbl,el=el_pbl,corf=f                         &
+              ,CTOPO=ctopo,CTOPO2=ctopo2,dx=dx2d                    &
               ,WSPD=wspd,BR=br,DT=dtbl,KPBL2D=kpbl                  &
               ,EP1=ep_1,EP2=ep_2,KARMAN=karman                      &
-              ,EXCH_H=exch_h,REGIME=regime                          &
-! for grims shallow convection with shinhongpbl
+              ,EXCH_H=exch_h,EXCH_M=exch_m                          &
+              ,RTHRATEN=RTHRATEN                                    &
+! for multilayer UCM
+              ,IDIFF=idiff,FLAG_BEP=flag_bep,FRC_URB2D=frc_urb2d    &
+              ,A_U_BEP=a_u_bep,A_V_BEP=a_v_bep,A_T_BEP=a_t_bep      &
+              ,A_Q_BEP=a_q_bep                                      &
+              ,A_E_BEP=a_e_bep,B_U_BEP=b_u_bep,B_V_BEP=b_v_bep      &
+              ,B_T_BEP=b_t_bep,B_Q_BEP=b_q_bep                      &
+              ,B_E_BEP=b_e_bep,DLG_BEP=dlg_bep                      &
+              ,DL_U_BEP=dl_u_bep,SF_BEP=sf_bep,VL_BEP=vl_bep        &
+! for grims shallow convection
               ,WSTAR=wstar,DELTA=delta                              &
-              ,TKE_PBL=tke_pbl,EL_PBL=el_pbl,CORF=f                 &
+              ,errmsg=errmsg,errflg=errflg                          &
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde      &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme      &
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      &
-              ,DX=dx,DY=dy                                          &
                                                                     )
            ELSE
                WRITE ( message , FMT = '(A,7(L1,1X))' )             &
@@ -1397,7 +1435,7 @@ CONTAINS
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde      &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme      &
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      &
-                                                                    )
+                                                                    ) 
            ELSE
                WRITE ( message , FMT = '(A,5(L1,1X))' )             &
                  'present: '//                                      &
@@ -1472,7 +1510,7 @@ CONTAINS
               ,XLAND=xland,SICE=xice,SNOW=snow                      &
               ,TKE_MYJ=tke_pbl,EXCH_H=exch_h,USTAR=ust,ZNT=znt      &
               ,EL_MYJ=el_pbl,PBLH=pblh,KPBL=kpbl,CT=ct              &
-              ,AKHS=akhs,AKMS=akms,ELFLX=lh,MIXHT=mixht             &
+              ,AKHS=akhs,AKMS=akms,ELFLX=lh,MIXHT=mixht             &  
               ,RUBLTEN=rublten,RVBLTEN=rvblten,RTHBLTEN=rthblten    &
               ,RQVBLTEN=rqvblten,RQCBLTEN=rqcblten                  &
               ,RQIBLTEN=rqiblten,RQSBLTEN=rqsblten                  & !BSF
@@ -1528,7 +1566,7 @@ CONTAINS
                CALL wrf_debug(0,message)
                CALL wrf_error_fatal('Lack arguments to call MYJ pbl')
            ENDIF
-
+ 
       CASE (QNSEPBLSCHEME)
            IF ( PRESENT( qv_curr )  .AND. PRESENT( qc_curr )  .AND. &
                 PRESENT( rqvblten ) .AND. PRESENT( rqcblten ) .AND. &
@@ -1546,12 +1584,12 @@ CONTAINS
                     ,IMS=IMS,IME=IME,JMS=JMS,JME=JME,KMS=KMS,KME=KME      &
                     ,ITS=ITS,ITE=ITE,JTS=JTS,JTE=JTE,KTS=KTS,KTE=KTE      &
                     ,KRR=2,MASSFLUX_EDKF=massflux_EDKF                    &
-                    ,ENTR_EDKF=entr_EDKF, DETR_EDKF=detr_EDKF             &
+                    ,ENTR_EDKF=entr_EDKF, DETR_EDKF=detr_EDKF             & 
                     ,THL_UP=thl_up, THV_UP=thv_up, RT_UP=rt_up            &
                     ,RV_UP=rv_up,RC_UP=rc_up, U_UP=u_up, V_UP=v_up        &
                     ,FRAC_UP=frac_up, RC_MF=rc_mf,WTHV=u_phytmp           &
-                    ,PLM_BL89=v_phytmp   )
-               ENDIF
+                    ,PLM_BL89=v_phytmp   ) 
+               ENDIF   
 
              CALL wrf_debug(100,'in QNSEPBL')
              CALL qnsepbl(                                           &
@@ -1566,14 +1604,14 @@ CONTAINS
               ,TKE=tke_pbl,EXCH_H=exch_h,EXCH_M=exch_m,USTAR=ust,ZNT=znt      &
               ,EL_MYJ=el_pbl,PBLH=pblh,KPBL=kpbl,CT=ct              &
               ,AKHS=akhs,AKMS=akms,ELFLX=lh                         &
-              ,HFX=hfx,WTHV_MF=u_phytmp,LM_BL89=v_phytmp            &
+              ,HFX=hfx,WTHV_MF=u_phytmp,LM_BL89=v_phytmp            & 
               ,RUBLTEN=rublten,RVBLTEN=rvblten,RTHBLTEN=rthblten    &
               ,RQVBLTEN=rqvblten,RQCBLTEN=rqcblten                  &
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde      &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme      &
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      &
                                                                     )
-! note the tendencies have been added inside qnse
+! note the tendencies have been added inside qnse 
 !            IF ( PRESENT (MFSHCONV) )THEN
 !              IF (MFSHCONV.EQ.1)THEN
 !              rublten(:,:,:)=rublten(:,:,:)+rumften(:,:,:)
@@ -1581,8 +1619,8 @@ CONTAINS
 !              rthblten(:,:,:)=rthblten(:,:,:)+rthmften(:,:,:)
 !              rqvblten(:,:,:)=rqvblten(:,:,:)+rqvmften(:,:,:)
 !              rqcblten(:,:,:)=rqcblten(:,:,:)+rqcmften(:,:,:)
-!              ENDIF
-!            ENDIF
+!              ENDIF   
+!            ENDIF   
 
             ELSE
                WRITE ( message , FMT = '(A,4(L1,1X))' )             &
@@ -1600,7 +1638,7 @@ CONTAINS
            ENDIF
 
       CASE (ACMPBLSCHEME)
-
+           
            !!  These are values that are not supplied to pbl driver, but are required by ACM
            IF ( PRESENT( qv_curr )  .AND. PRESENT( qc_curr )  .AND. &
                 PRESENT( rqvblten ) .AND. PRESENT( rqcblten ) .AND. &
@@ -1624,7 +1662,7 @@ CONTAINS
               ,RQVBLTEN=rqvblten,RQCBLTEN=rqcblten,RQIBLTEN=rqiblten             &
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde                   &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme                   &
-              ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte                   &
+              ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte                   &   
                                                                       )
            ELSE
                WRITE ( message , FMT = '(A,4(L1,1X))' )             &
@@ -1662,7 +1700,7 @@ CONTAINS
               ELSE
                  initflag=0
               ENDIF
-
+              
               if (pert_mynn .and. multi_perturb == 1) then
                 allocate (qke_tmp(its:ite, kts:kte, jts:jte))
 
@@ -1713,21 +1751,27 @@ CONTAINS
                    &sub_thl3D=sub_thl3D,sub_sqv3D=sub_sqv3D,             &
                    &det_thl3D=det_thl3D,det_sqv3D=det_sqv3D,             &
                    &maxwidth=maxwidth,maxMF=maxMF,                       &
-                   &ztop_plume=ztop_plume,                               &
+                   &ztop_plume=ztop_plume,maxmf_dd=maxmf_dd,             &
+                   &maxtkeprod=maxtkeprod,cldtop_cooling=cldtop_cooling, &
+                   &ent_eff=ent_eff,maxwidth_dd=maxwidth_dd,             &
+                   &excess_h=excess_h,excess_q=excess_q,                 &
                    &RTHRATEN=RTHRATEN,                                   &
                    &bl_mynn_tkeadvect=bl_mynn_tkeadvect,                 &
                    &tke_budget=tke_budget,                               &
                    &bl_mynn_cloudpdf=bl_mynn_cloudpdf,                   &
                    &bl_mynn_mixlength=bl_mynn_mixlength,                 &
-                   &icloud_bl=icloud_bl,                                 &
                    &bl_mynn_edmf=bl_mynn_edmf,                           &
+                   &bl_mynn_edmf_dd=bl_mynn_edmf_dd,                     &
                    &bl_mynn_edmf_mom=bl_mynn_edmf_mom,                   &
                    &bl_mynn_edmf_tke=bl_mynn_edmf_tke,                   &
                    &bl_mynn_mixscalars=bl_mynn_mixscalars,               &
+                   &bl_mynn_mixaerosols=bl_mynn_mixaerosols,             &
+                   &bl_mynn_mixnumcon=bl_mynn_mixnumcon,                 &
                    &bl_mynn_output=bl_mynn_output,                       &
                    &bl_mynn_cloudmix=bl_mynn_cloudmix,                   &
                    &bl_mynn_mixqt=bl_mynn_mixqt,                         &
                    &bl_mynn_closure=bl_mynn_closure,                     &
+                   &bl_mynn_ess=bl_mynn_ess,                             &
                    &spp_pbl=spp_pbl,pattern_spp_pbl=pattern_spp_pbl,     &
                    &FLAG_QC=flag_qc,FLAG_QI=flag_qi,FLAG_QS=flag_qs,     &
                    &FLAG_QNC=flag_qnc,FLAG_QNI=flag_qni,                 &
@@ -1788,11 +1832,11 @@ CONTAINS
 
            !fill scalar_tend array. The RQN*BLTEN arrays are no longer
            !passed to module_physics_addtendc.F (for MYNN)
-           IF (bl_mynn_mixscalars .eq. 1) THEN
+           IF (bl_mynn_mixnumcon .eq. 1) THEN
               IF (PRESENT( qni_curr ) .AND. Flag_qni) THEN
                 !print*,"Updating qni after mynn-edmf",P_QNI
                 DO j=j_start(ij),j_end(ij)
-                DO k=kts,kte
+                DO k=kts,kte 
                 DO i=i_start(ij),i_end(ij)
                    scalar_tend(i,k,j,P_QNI)=RQNIBLTEN(i,k,j)
                 enddo
@@ -1809,6 +1853,8 @@ CONTAINS
                 enddo
                 enddo
               ENDIF
+           endif
+           if (bl_mynn_mixaerosols .eq. 1) then
               IF (PRESENT( qnwfa_curr ) .AND. Flag_qnwfa) THEN
                 !print*,"Updating qnwfa after mynn-edmf",P_QNWFA
                 DO j=j_start(ij),j_end(ij)
@@ -1945,13 +1991,13 @@ CONTAINS
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte  )
 
            CASE (CAMUWPBLSCHEME)
-
+              
               CALL wrf_debug(100,'in camuwpbl')
               IF ( PRESENT( qv_curr  )  .AND. PRESENT( qc_curr   )  .AND. &
                    PRESENT( qi_curr  )  .AND. PRESENT( qnc_curr  )  .AND. &
                    PRESENT( qni_curr )  .AND.                             &
                    PRESENT( rqvblten )  .AND. PRESENT( rqcblten  )  .AND. &
-                   PRESENT( rqiblten )  .AND. PRESENT( rqniblten )        &
+                   PRESENT( rqiblten )  .AND. PRESENT( rqniblten )        &                   
                  )THEN
                  CALL CAMUWPBL(DT=dt,U_PHY=u_phy,V_PHY=v_phy,TH_PHY=th_phy,RHO=rho   &
                       ,QV_CURR=qv_curr,HFX=hfx,QFX=qfx,USTAR=ust,P8W=p8w,P_PHY=p_phy &
@@ -1965,7 +2011,7 @@ CONTAINS
                       ,IDS=ids,IDE=ide, JDS=jds,JDE=jde, KDS=kds,KDE=kde             &
                       ,IMS=ims,IME=ime, JMS=jms,JME=jme, KMS=kms,KME=kme             &
                       ,ITS=its,ITE=ite, JTS=jts,JTE=jte, KTS=kts,KTE=kte             &
-!Intent-inout
+!Intent-inout 
                       ,TAURESX2D=tauresx2d,TAURESY2D=tauresy2d                       &
                       ,RUBLTEN=rublten,RVBLTEN=rvblten,RTHBLTEN=rthblten             &
                       ,RQIBLTEN=rqiblten,RQNIBLTEN=rqniblten,RQVBLTEN=rqvblten       &
@@ -1976,8 +2022,9 @@ CONTAINS
                       ,TKE_pbl=tke_pbl,PBLH2D=pblh,KPBL2D=kpbl                       &
 !>>>CL: for gpdf
                       ,leng3d=leng3d , shi3d=shi3d, smi3d=smi3d                      &
-                      ,wstarPBL2d=wstarPBL2d) ! mxgang 20250408
+                      ,wstarPBL2d=wstarPBL2d                                         &
 !<<<CL
+                                                                                     )
               ELSE
                  WRITE ( message , FMT = '(A,8(L1,1X))' )            &
                       'present: '//                                      &
@@ -1998,16 +2045,16 @@ CONTAINS
                       PRESENT( rqvblten ) ,                             &
                       PRESENT( rqcblten ) ,                             &
                       PRESENT( rqiblten ) ,                             &
-                      PRESENT( rqniblten )
+                      PRESENT( rqniblten ) 
 
                  CALL wrf_debug(0,message)
                  CALL wrf_error_fatal('Lack arguments to call CAMUWPBL pbl')
               ENDIF
-
+              
 #endif
 
            CASE (GBMPBLSCHEME)
-               CALL wrf_debug(100,'in gbmpbl')
+               CALL wrf_debug(100,'in gbmpbl') 
                IF ( PRESENT( qv_curr )  .AND. PRESENT( qc_curr )  .AND.&
                PRESENT( qi_curr )                            .AND. &
                PRESENT( rqvblten ) .AND. PRESENT( rqcblten ) .AND. &
@@ -2021,11 +2068,11 @@ CONTAINS
               ,RUBLTEN=rublten,RVBLTEN=rvblten                      &
               ,RTHBLTEN=rthblten,RQVBLTEN=rqvblten                  &
               ,RQCBLTEN=rqcblten,RQIBLTEN=rqiblten                  &
-              ,KZM_GBM=exch_m,KTH_GBM=exch_h,KETHL_GBM=exch_tke     &
+              ,KZM_GBM=exch_m,KTH_GBM=exch_h,KETHL_GBM=exch_tke     & 
               ,EL_GBM=el_pbl,DZ8W=dz8w,Z=z,PSFC=PSFC                &
-              ,TKE_PBL=tke_pbl,RTHRATEN=rthraten                    &
-              ,ZNT=znt,UST=ust,ZOL=zol,HOL=hol,PBL=pblh             &
-              ,KPBL2D=kpbl,REGIME=regime                            &
+              ,TKE_PBL=tke_pbl,RTHRATEN=rthraten                    & 
+              ,ZNT=znt,UST=ust,ZOL=zol,HOL=hol,PBL=pblh             & 
+              ,KPBL2D=kpbl,REGIME=regime                            & 
               ,PSIM=psim,PSIH=psih,XLAND=xland                      &
               ,HFX=hfx,QFX=qfx,TSK=tskold,GZ1OZ0=gz1oz0             &
               ,WSPD=wspd,BR=br,DT=dtbl,DTMIN=dtmin                  &
@@ -2080,6 +2127,9 @@ CONTAINS
                      &,QKE=qke                                           &
                      &,DU=rublten,DV=rvblten                             &
                      &,WINDFARM_OPT=windfarm_opt,POWER=power             &
+                     ! THE FOLLOWING LINES OF CODE ARE LICENSED UNDER doc/licenses/fraunhofer_license.txt
+                     &,THRUST=thrust                                     &
+                     ! END LICENSE
                      &,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde   &
                      &,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme   &
                      &,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte   &
@@ -2099,7 +2149,7 @@ CONTAINS
                      'xlat_v, '//                                       &
                      'xlong_v = ' ,                                     &
                       PRESENT( id ) ,                                   &
-                      PRESENT( z_at_w )
+                      PRESENT( z_at_w ) 
                      CALL wrf_debug(0,message)
                      CALL wrf_error_fatal('Lack arguments to call turbine_drag')
                   ENDIF
@@ -2143,7 +2193,7 @@ CONTAINS
                       PRESENT( z_at_w )
                      CALL wrf_debug(0,message)
                      CALL wrf_error_fatal('Lack arguments to call dragforce_mav')
-                  ENDIF
+                  ENDIF                 
 
    END SELECT windfarm_select
 #endif
@@ -2162,12 +2212,13 @@ CONTAINS
               ,VAR2D=var2d,OC12D=oc12d                              &
               ,OA2D1=oa1,OA2D2=oa2,OA2D3=oa3,OA2D4=oa4              &
               ,OL2D1=ol1,OL2D2=ol2,OL2D3=ol3,OL2D4=ol4              &
-              ,SINA=sina,COSA=cosa                                  &
+              ,elvmax=elvmax,SINA=sina,COSA=cosa                    &
               ,ZNU=znu,ZNW=znw,P_TOP=p_top                          &
               ,CP=cp,G=g,RD=r_d                                     &
               ,RV=r_v,EP1=ep_1,PI=3.141592653                       &
               ,DT=dtbl,DX=dx2d,KPBL2D=kpbl,ITIMESTEP=itimestep      &
               ,errmsg=errmsg,errflg=errflg                          &
+              ,dx_factor = dx_factor, if_nonhyd = if_nonhyd         &
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde      &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme      &
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      )
@@ -2208,10 +2259,11 @@ CONTAINS
               ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      )
      ENDIF
    ENDIF
+
 !>>>CL: for tofd
    IF (PRESENT(tofd_opt)) THEN
       IF (tofd_opt .EQ. 1) THEN
-         IF (PRESENT(SDFOR_GDS4_SFC) .AND. PRESENT(VAR_SSO)) THEN
+         IF (PRESENT(SDFOR_GDS4_SFC) .OR. PRESENT(VAR_SSO)) THEN
             CALL tofd(                                              &
                U3D=u_phytmp,V3D=v_phytmp,T3D=t_phy                  &
               ,QV3D=qv_curr                                         &
@@ -2254,15 +2306,15 @@ CONTAINS
 
 !Alberto: here we call the general routine to solve the diffusion
 ! + all the source/sink terms.
-! the only thing that should be passed from the PBL schemes is the value of the exch_h, and exch_m
+! the only thing that should be passed from the PBL schemes is the value of the exch_h, and exch_m 
 ! (and the non local terms, if present, through the b).
 ! So, this routine can be used by any of the previous schemes. We only need to pass the right variables
 ! (and eliminate the computation of the tendencies from the previous routines, to avoid doing twice the job).
-! As I explain below, in the routine, here we could extract the vertical turbulent
+! As I explain below, in the routine, here we could extract the vertical turbulent 
 ! fluxes (something that will be general for all the routines).
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
+    
+            
           CALL diff3d  (DT=dtbl,CP=cp,DZ=dz8w,TH=th_phy,QV=qv_curr,QC=qc_curr,T=t_phy  &
               ,U=u_phy,V=v_phy,RHO=rho,EXCH_H=exch_h                  &
               ,EXCH_M=exch_m                                          &
@@ -2287,7 +2339,7 @@ CONTAINS
           DEALLOCATE (sf )       ! surfaces
           DEALLOCATE (vl )       ! volumes
      ENDIF       !idiff
-
+      
           IF(scalar_pblmix .GT. 0)THEN
             CALL diff4d  (DT=dtbl,DZ=dz8w, SCALAR=scalar, is_scalar=.true.  &
               ,RHO=rho,EXCH_H=exch_h        &
@@ -2348,8 +2400,8 @@ CONTAINS
 
 
      do j = jts, jte
-       do k = kts, kte
-         do i = its, ite
+       do k = kts, kte 
+         do i = its, ite 
            qc_curr(i, k, j) = max (QCLOUD_MIN, (1.0 + perts_qcloud(i, k, j) * pert_mynn_qc) * qc_curr(i, k, j))
            qv_curr(i, k, j) = max (QVAPOR_MIN, (1.0 + perts_qvapor(i, k, j) * pert_mynn_qv) * qv_curr(i, k, j))
            th_phy(i, k, j) = (1.0 + perts_th(i, k, j) * pert_mynn_t) * th_phy(i, k, j)
@@ -2432,7 +2484,7 @@ CONTAINS
 
 !=============================================================================
           SUBROUTINE diff3d(DT,CP,DZ,TH ,QV,QC,T,U,V,RHO                              &
-              ,EXCH_H,EXCH_M                   &
+              ,EXCH_H,EXCH_M                   &  
               ,RUBLTEN,RVBLTEN,RTHBLTEN    &
               ,RQVBLTEN,RQCBLTEN                  &
               ,WU,WV,WT,WQ                 &
@@ -2449,14 +2501,14 @@ CONTAINS
 !    August 2008.
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! ALberto
-! This routine solves the vertical diffusion
+! This routine solves the vertical diffusion 
 ! + other source/sink terms (surface fluxes, building drag, non local terms, etc.)
-! for U,V, potential temperature and moisture. The equation should be written
+! for U,V, potential temperature and moisture. The equation should be written 
 ! as follow, for a generic variable M:
-!
+! 
 !      dM      1     d      dM
 !     ---- =----  ---(rho*K----)+AM+B
-!      dt     rho    dz     dz
+!      dt     rho    dz     dz  
 ! where A and B are the implict and explcit coefficients of the source/sink terms
 ! (at the lowest level the surface fluxes should go in these terms)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -2480,8 +2532,8 @@ CONTAINS
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: V ! Y-compnent of the wind
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: RHO ! Air Density
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_H ! Turbulent coefficient for heat
-      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_M ! Turbulent coefficient for momentum
-
+      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_M ! Turbulent coefficient for momentum 
+      
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: A_U ! Implicit coefficient for DRAG (x -component)
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: B_U ! Explicit coefficient for DRAG (x -component)
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: A_V ! Implicit coefficient for DRAG (y -component)
@@ -2489,8 +2541,8 @@ CONTAINS
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: A_T ! Implicit coefficient for Heat flux from buildings
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: B_T ! Explicit coefficient for Heat flux from buildings
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: A_Q ! Implicit coefficient for moisture flux
-      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: B_Q ! Explicit coefficient for moisture flux
-
+      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: B_Q ! Explicit coefficient for moisture flux 
+    
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: VL ! fraction of air volume in the grid cell
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: SF ! fraction of air at the face of the grid cell
 !outputs
@@ -2504,14 +2556,14 @@ CONTAINS
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(OUT) :: WT ! turbulent flux of potential temperature
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(OUT) :: WQ ! turbulent flux of water vapor
 ! Parameters
-     REAL ELOCP
+     REAL ELOCP 
 ! locals (same meaning as above, but 1D)
 
       real u1d(kms:kme),v1d(kms:kme),exch_h1d(kms:kme)
       real the1d(kms:kme) ! Equivalent potential temperature
       real exch_m1d(kms:kme),qv1d(kms:kme),qc1d(kms:kme)
       real dz1d(kms:kme),rho1d(kms:kme),rhoz1d(kms:kme)
-      real sf1d(kms:kme),vl1d(kms:kme)
+      real sf1d(kms:kme),vl1d(kms:kme)   
       real a_u1d(kms:kme),b_u1d(kms:kme)
       real a_v1d(kms:kme),b_v1d(kms:kme)
       real a_t1d(kms:kme),b_t1d(kms:kme)
@@ -2520,7 +2572,7 @@ CONTAINS
       real wu1d(kms:kme),wv1d(kms:kme),wt1d(kms:kme),wq1d(kms:kme),wqc1d(kms:kme)
       real thnew
 !
-      integer i,k,j
+      integer i,k,j  
 !----------------------------------------------------------------------
       ELOCP=2.72E6/CP
       u1d=0.
@@ -2544,7 +2596,7 @@ CONTAINS
       b_t1d=0.
       b_q1d=0.
       b_qc1d=0.
-
+       
       do j=jts,jte
       do i=its,ite
 
@@ -2556,7 +2608,7 @@ CONTAINS
         the1d(k)=TH(i,k,j)*(QC(i,k,j)*(-ELOCP/T(i,k,j))+1)
         qv1d(k)=qv(i,k,j)
         dz1d(k)=dz(i,k,j)
-        rho1d(k)=rho(i,k,j)
+        rho1d(k)=rho(i,k,j) 
         a_u1d(k)=a_u(i,k,j)
         b_u1d(k)=b_u(i,k,j)
         a_v1d(k)=a_v(i,k,j)
@@ -2570,13 +2622,13 @@ CONTAINS
         vl1d(k)=vl(i,k,j)
         sf1d(k)=sf(i,k,j)
        enddo
-       sf1d(kte+1)=1.
-       do k=kts,kte
+       sf1d(kte+1)=1. 
+       do k=kts,kte    
         exch_h1d(k)=exch_h(i,k,j)
         exch_m1d(k)=exch_m(i,k,j)
        enddo
        exch_h1d(kts)=0.
-!       exch_h1d(kte+1)=0
+!       exch_h1d(kte+1)=0  
        exch_m1d(kts)=0.
 !       exch_m1d(kte+1)=0
         rhoz1d(kts)=rho1d(kts)
@@ -2587,32 +2639,32 @@ CONTAINS
         rhoz1d(kte+1)=rho1d(kte)
 
 
-! solve the diffusion for x-component of the wind
-
+! solve the diffusion for x-component of the wind   
+          
        call diff(kms,kme,kts,kte,dt,u1d,rho1d,rhoz1d,exch_m1d,a_u1d,b_u1d,sf1d, &
-     &            vl1d,dz1d,wu1d)
+     &            vl1d,dz1d,wu1d) 
 
-! solve the diffusion for y-component of the wind
+! solve the diffusion for y-component of the wind              
 
        call diff(kms,kme,kts,kte,dt,v1d,rho1d,rhoz1d,exch_m1d,a_v1d,b_v1d,sf1d, &
-     &            vl1d,dz1d,wv1d)
+     &            vl1d,dz1d,wv1d) 
 
 ! solve the diffusion for equivalent potential temperature
 
        call diff(kms,kme,kts,kte,dt,the1d,rho1d,rhoz1d,exch_h1d,a_t1d,b_t1d,sf1d, &
-     &            vl1d,dz1d,wt1d)
+     &            vl1d,dz1d,wt1d) 
 
 ! solve the diffusion for the water vapor mixing ratio
 
        call diff(kms,kme,kts,kte,dt,qv1d,rho1d,rhoz1d,exch_h1d,a_q1d,b_q1d,sf1d, &
-     &            vl1d,dz1d,wq1d)
+     &            vl1d,dz1d,wq1d) 
 
 ! solve the diffusion for the cloud water mixing ratio
 
        call diff(kms,kme,kts,kte,dt,qc1d,rho1d,rhoz1d,exch_h1d,a_qc1d,b_qc1d,sf1d, &
-     &            vl1d,dz1d,wqc1d)
+     &            vl1d,dz1d,wqc1d)        
 
-!
+!     
 ! compute the tendencies
 
         do k=kts,kte
@@ -2628,15 +2680,15 @@ CONTAINS
           wq(i,k,j)=wq1d(k)
         enddo
       enddo
-      enddo
+      enddo 
 !!!!!!!!!!!!
 
-
+        
       END SUBROUTINE diff3d
 #if (EM_CORE==1)
 ! ===6=8===============================================================72
           SUBROUTINE diff4d(DT,DZ,SCALAR,IS_SCALAR,RHO              &
-              ,EXCH_H,EXCH_M  &
+              ,EXCH_H,EXCH_M  &  
               ,SCALAR_TEND    &
               ,NUM_SCALAR, PARAM_FIRST_SCALAR     &
               ,IDS,IDE,JDS,JDE,KDS,KDE      &
@@ -2649,14 +2701,14 @@ CONTAINS
 !    August 2008.
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! ALberto
-! This routine solves the vertical diffusion
+! This routine solves the vertical diffusion 
 ! + other source/sink terms (surface fluxes, building drag, non local terms, etc.)
-! for U,V, potential temperature and moisture. The equation should be written
+! for U,V, potential temperature and moisture. The equation should be written 
 ! as follow, for a generic variable M:
-!
+! 
 !      dM      1     d      dM
 !     ---- =----  ---(rho*K----)+AM+B
-!      dt     rho    dz     dz
+!      dt     rho    dz     dz  
 ! where A and B are the implict and explcit coefficients of the source/sink terms
 ! (at the lowest level the surface fluxes should go in these terms)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -2680,8 +2732,8 @@ CONTAINS
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME,NUM_SCALAR),INTENT(IN) :: SCALAR ! 4d scalar mixing ratio
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: RHO ! Air Density
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_H ! Turbulent coefficient for heat
-      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_M ! Turbulent coefficient for momentum
-
+      REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME),INTENT(IN) :: EXCH_M ! Turbulent coefficient for momentum 
+      
 ! outputs
       REAL,DIMENSION(IMS:IME,KMS:KME,JMS:JME,NUM_SCALAR),INTENT(INOUT) :: SCALAR_TEND ! 4d scalar mixing ratio tendency
 ! locals (same meaning as above, but 1D)
@@ -2689,11 +2741,11 @@ CONTAINS
       real s1d(kms:kme),exch_h1d(kms:kme)
       real exch_m1d(kms:kme)
       real dz1d(kms:kme),rho1d(kms:kme),rhoz1d(kms:kme)
-      real sf1d(kms:kme),vl1d(kms:kme)
+      real sf1d(kms:kme),vl1d(kms:kme)   
       real a_s1d(kms:kme),b_s1d(kms:kme)
       real ws1d(kms:kme)
 !
-      integer i,k,j,im
+      integer i,k,j,im  
 !----------------------------------------------------------------------
       s1d=0.
       exch_h1d=0.
@@ -2704,7 +2756,7 @@ CONTAINS
       vl1d=0.
       a_s1d=0.
       b_s1d=0.
-
+       
       DO im=PARAM_FIRST_SCALAR,NUM_SCALAR
 ! need to avoid mixing scalars associated with precipitating species (e.g. Nr)
         IF((IS_SCALAR .AND. im.NE.P_QNS .AND. im.NE.P_QNR .AND. im.NE.P_QNG &
@@ -2718,19 +2770,19 @@ CONTAINS
        do k=kts,kte
         s1d(k)=SCALAR(i,k,j,im)
         dz1d(k)=dz(i,k,j)
-        rho1d(k)=rho(i,k,j)
+        rho1d(k)=rho(i,k,j) 
 !        a_s1d(k)=a_s(i,k,j)   ! implicit source
 !        b_s1d(k)=b_s(i,k,j)   ! explicit source
         vl1d(k)=1.
         sf1d(k)=1.
        enddo
-       sf1d(kte+1)=1.
-       do k=kts,kte
+       sf1d(kte+1)=1. 
+       do k=kts,kte    
         exch_h1d(k)=exch_h(i,k,j)
         exch_m1d(k)=exch_m(i,k,j)
        enddo
        exch_h1d(kts)=0.
-!       exch_h1d(kte+1)=0
+!       exch_h1d(kte+1)=0  
        exch_m1d(kts)=0.
 !       exch_m1d(kte+1)=0
         rhoz1d(kts)=rho1d(kts)
@@ -2742,11 +2794,11 @@ CONTAINS
 
 
 ! solve the diffusion for scalar
-
+          
        call diff(kms,kme,kts,kte,dt,s1d,rho1d,rhoz1d,exch_h1d,a_s1d,b_s1d,sf1d, &
-     &            vl1d,dz1d,ws1d)
+     &            vl1d,dz1d,ws1d) 
 
-!
+!     
 ! compute the tendencies
 
         do k=kts,kte
@@ -2754,15 +2806,15 @@ CONTAINS
 !          ws(i,k,j)=ws1d(k)   ! output fluxes
         enddo
         enddo
-        enddo
+        enddo 
       ELSE
 !      print *,'scalar skipped im=',im, is_scalar
       ENDIF
-
+      
       ENDDO ! im loop
 !!!!!!!!!!!!
 
-
+        
       END SUBROUTINE diff4d
 ! ===6=8===============================================================72
 #endif
@@ -2799,7 +2851,7 @@ CONTAINS
         real sf(kms:kme),vl(kms:kme)
         real aa(kms:kme),bb(kms:kme)
 
-
+        
 ! Compute cddz=2*cd/dz
 
         cddz(kts)=sf(kts)*daz(kts)*cd(kts)/dz(kts)
@@ -2827,7 +2879,7 @@ CONTAINS
            c(iz)=co(iz)
           enddo
           call invert (kms,kme,kts,kte,a,c,co)
-
+           
 !let compute the fluxes, as diagnostic variable
 
           do iz=kts,iz1
@@ -2967,7 +3019,7 @@ subroutine tofd(u3d,v3d,t3d,qv3d,p3d,p3di,pi3d,dz8w,z,                         &
              intent(in  )   ::                                         kpbl2d
 
 !
-   real,     dimension( ims:ime, jms:jme )                                   , &
+   real,     optional, dimension( ims:ime, jms:jme )                         , &
              intent(in  )   ::                         sdfor_gds4_sfc,var_sso
 
 !local
@@ -2997,7 +3049,14 @@ subroutine tofd(u3d,v3d,t3d,qv3d,p3d,p3di,pi3d,dz8w,z,                         &
       enddo
 
       do i=its, ite
-         sd_tofd(i)=sdfor_gds4_sfc(i,j)
+         if ( present(sdfor_gds4_sfc) ) then
+            sd_tofd(i)=sdfor_gds4_sfc(i,j)
+	 elseif ( present(var_sso) ) then
+	    sd_tofd(i)=sqrt(var_sso(i,j))
+	 else
+	    CALL wrf_error_fatal('lack orograpic standard deviation for tofd!')
+	 endif
+
          deltp_1l(i)=pdhi(i,1)-pdh(i,1)
       enddo
 

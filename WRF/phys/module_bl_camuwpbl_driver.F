@@ -571,8 +571,8 @@ CONTAINS
                 kvm3d(i,k,j)   = kvm(1,kflip)  
 !>>>CL: for gpdf
                 leng3d(i,k,j)  = lengi(1,kflip) ! mxgang 20250408
-		shi3d(i,k,j)   = shi(1,kflip)   ! mxgang 20250408
-		smi3d(i,k,j)   = smi(1,kflip)   ! mxgang 20250408
+                shi3d(i,k,j)   = shi(1,kflip)   ! mxgang 20250408
+                smi3d(i,k,j)   = smi(1,kflip)   ! mxgang 20250408
 !<<<CL
              end do
              

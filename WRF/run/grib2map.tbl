@@ -366,9 +366,6 @@
   2 | 0 |209|LAP_HGT    | Laplacian of orography [m]               |  2 |  0 |
   2 | 0 |210|LAI        | Leaf area index [area / area]            |  3 |  0 |
   2 | 0 |211|VAR        | Oragraphic Variance                      |  3 |  0 |
-#>>>CL: for tofd
-  2 | 0 |212|SDFOR_GDS4_SFC| Oragraphic Variance for tofd          |  3 |  0 |
-#<<<CL
   2 | 3 | 0 | ISLTYP    | Soil Type                                |  1 |  0 |
   2 | 3 | 1 |TSLB,ST000010,ST010040,ST040100,ST100200|Soil Temperature|1|  0 |
   2 | 3 | 2 | SMSTOT    | Soil Moisture content [kg/m^2]           |  3 |  0 |

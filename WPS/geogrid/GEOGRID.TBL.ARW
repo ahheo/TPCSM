@@ -1,4 +1,4 @@
-# See options.txt for a (somewhat up to date) list of the
+# See options.txt for a (somewhat up to date) list of the 
 # options that may be specified here.
 ===============================
 name = HGT_M
@@ -50,7 +50,7 @@ name=LANDUSEF
         landmask_water =        default:17,21      # Calculate a landmask from this field
         interp_option =    nlcd2006_9s:average_gcell(0.0)
         interp_option =   nlcd2006_30s:average_gcell(0.0)
-        interp_option =    nlcd2011_9s:average_gcell(0.0)
+        interp_option =    nlcd2011_9s:average_gcell(0.0)  
         interp_option =       nlcd2006:nearest_neighbor
         interp_option =       ssib_10m:four_pt
         interp_option =        ssib_5m:four_pt
@@ -409,7 +409,7 @@ name = OL4
         rel_path = 1deg:orogwd_1deg/ol4/
         rel_path = 2deg:orogwd_2deg/ol4/
 ===============================
-name = VAR_SSO
+name = VAR_SSO 
         priority = 1
         optional=yes
         dest_type = continuous
@@ -426,24 +426,6 @@ name = VAR_SSO
         rel_path =        10m:varsso_10m/
         rel_path =        lowres:varsso_10m/
         rel_path =        default:varsso_10m/
-        flag_in_output=FLAG_VAR_SSO
-===============================
-name = SDFOR_GDS4_SFC                                                           #>>>CL: for tofd
-        priority = 1
-        dest_type = continuous
-        masked=water
-        fill_missing=0.
-        interp_option =   30s:average_gcell(4.0)+four_pt+average_4pt
-        interp_option =   2m:average_gcell(4.0)+four_pt+average_4pt
-        interp_option =   5m:average_gcell(4.0)+four_pt+average_4pt
-        interp_option =   10m:average_gcell(4.0)+four_pt+average_4pt
-        interp_option =   default:average_gcell(4.0)+four_pt+average_4pt
-        rel_path =        30s:sd_flt/
-        rel_path =        2m:sd_flt/
-        rel_path =        5m:sd_flt/
-        rel_path =        10m:sd_flt/
-        rel_path =        lowres:varsso_10m/
-        rel_path =        default:sd_flt/
         flag_in_output=FLAG_VAR_SSO
 ===============================
 name = LAKE_DEPTH
@@ -466,6 +448,16 @@ name=URB_PARAM
         rel_path=default:NUDAPT44_1km/
         flag_in_output=FLAG_URB_PARAM
 ===============================
+name=URB_PARAM
+        priority=2
+        optional=yes
+        dest_type=continuous
+        fill_missing = 0.
+        z_dim_name=num_urb_params
+        interp_option=default: average_gcell(2.0)+nearest_neighbor
+        rel_path=default:gloucp2020_30s/
+        flag_in_output=FLAG_URB_PARAM
+===============================
 name=FRC_URB2D
         priority=1
         optional=yes
@@ -473,6 +465,15 @@ name=FRC_URB2D
         fill_missing = 0.
         interp_option=default: average_gcell(2.0)+four_pt
         rel_path=default:urbfrac_nlcd2011/
+        flag_in_output=FLAG_FRC_URB2D
+===============================
+name=FRC_URB2D
+        priority=2
+        optional=yes
+        dest_type=continuous
+        fill_missing = 0.
+        interp_option=default: average_gcell(2.0)+four_pt
+        rel_path=default:urbfrac_gaia2020_30s/
         flag_in_output=FLAG_FRC_URB2D
 ===============================
 name=IMPERV
@@ -483,6 +484,16 @@ name=IMPERV
         masked=water
         fill_missing=0.
         rel_path = default:nlcd2011_imp_ll_9s/
+        flag_in_output=FLAG_IMPERV
+===============================
+name=IMPERV
+        priority=2
+        optional=yes
+        dest_type=continuous
+        interp_option = default:average_gcell(2.0)+four_pt
+        masked=water
+        fill_missing=0.
+        rel_path=default:impfrac_gaia2020_30s/
         flag_in_output=FLAG_IMPERV
 ===============================
 name=CANFRA

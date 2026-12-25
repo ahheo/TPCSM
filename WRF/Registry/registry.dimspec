@@ -53,6 +53,7 @@ endif
 dimspec    snly    2     namelist=num_snow_layers          z     snow_layers
 dimspec    l       2     namelist=num_soil_layers          z     soil_layers
 dimspec    snsl    2     namelist=num_snso_layers          z     snso_layers
+dimspec    radn    2     namelist=num_radn_layers          z     radn_layers
 
 dimspec    umap0   2     namelist=num_urban_ndm            z     num_urban_ndm
 dimspec    umap1   2     namelist=urban_map_zrd            z     urban_map_zrd
@@ -94,9 +95,7 @@ dimspec    lake_ssl  2   constant=15                       z     snow_and_soil_l
 dimspec    lake_intl 2   constant=16                       z     interface_levels
 dimspec    lake_sll  2   constant=10                       z     soil_levels_or_lake_levels
 dimspec    crop    2     constant=5                        z     crop_types
-#>>>CL: m: soilc 8 --> 12
-dimspec    soilc   2     constant=12                       z     soil_composition_layers
-#<<<CL
+dimspec    soilc   2     constant=8                        z     soil_composition_layers
 dimspec    gecros  2     constant=60                       z     gecros
 
 # Set up the dust erosion dimension irrespective of WRF-Chem, but namelist erosion_dim=3 mandatory when not using WRF-Chem  (gthompsn, 2017Jun23)

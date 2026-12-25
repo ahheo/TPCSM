@@ -3649,9 +3649,9 @@ ENDIF !rad_3dt
        integer :: i,j
        real    :: da,eot,xt24,tloctm,xxlat
 
-       da=6.2831853071795862*(julian-1)/365.
+       da=6.2831853071795862*(julian-0.5)/365.
        eot=(0.000075+0.001868*cos(da)-0.032077*sin(da) &
-            -0.014615*cos(2*da)-0.04089*sin(2*da))*(229.18)
+            -0.014615*cos(2*da)-0.040849*sin(2*da))*(229.18)
        xt24=mod(xtime,1440.)+eot
        do j=jts,jte
           do i=its,ite
@@ -5310,11 +5310,11 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: REF_CAI
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(IN)    :: DIF_CAI
 
-   REAL,     INTENT(IN)    :: XTIME
-   REAL,     INTENT(IN)    :: GMT
-   REAL,     INTENT(IN)    :: RADT
-   REAL,     INTENT(IN)    :: DECLIN
-   REAL,     INTENT(IN)    :: SOLCON
+   REAL,      INTENT(IN)    :: XTIME
+   REAL,      INTENT(IN)    :: GMT
+   REAL,      INTENT(IN)    :: RADT
+   REAL,      INTENT(IN)    :: DECLIN
+   REAL,      INTENT(IN)    :: SOLCON
 
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: GSW
    REAL,     DIMENSION( ims:ime, jms:jme ), INTENT(INOUT) :: SWDOWN
@@ -5342,7 +5342,7 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
          HRANG1 = HRANG(I,J)
       ELSE
          TLOCTM = GMT+XT24/60.+XLONG(i,j)/15.
-         HRANG1  = 15.*(TLOCTM-12.)*DEGRAD
+         HRANG1 = 15.*(TLOCTM-12.)*DEGRAD
       ENDIF
       XXLAT  = XLAT(i,j)*DEGRAD
       CSZA   = SIN(XXLAT)*SIN(DECLIN)+COS(XXLAT)*COS(DECLIN)*COS(HRANG1)
@@ -5375,6 +5375,11 @@ SUBROUTINE RAD_3DT(GSW   , SWDOWN, SWDDIR, SWDDIF, ASDIR , ASDIF , ALBEDO,    &!
 
          !direct
          SWDIR_3DT = (1-0.0706*(1-1.))*(DIRSTMP/CZTMP)*DIRC !>>>CL: to be checked for "(1-1.)"
+!>>>CL: ps
+	 !...........(1-Cad*(1-SFi2p))...Eq.25 in Huang et al. 2022
+	 !for parameterized shadow adjustment, where Cad depends on dx.
+	 !Here, SFi2p==1 meaning no shadow effect taken into account.
+!<<<CL 2026.12.21
          SWDIR_3DT = MAX(0.,SWDIR_3DT)
 
          !diffuse
