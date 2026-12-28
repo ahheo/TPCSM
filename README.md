@@ -129,7 +129,7 @@ Keep in mind also to have the following specification in namelist.wps:
 
 ```
 &geogrid
-    geog_data_res = 'default+bedrocki',
+    geog_data_res = 'default+bedrock',
 ```
 
 Ref.
