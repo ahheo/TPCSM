@@ -679,6 +679,11 @@ module_bl_gwdo.o: \
 	physics_mmm/bl_gwdo.o
 
 
+module_bl_tofd.o: \
+	physics_mmm/bl_tofd.o \
+	../frame/module_wrf_error.o 
+
+
 module_cam_upper_bc.o: \
 	module_cam_shr_kind_mod.o \
 	module_cam_support.o 
@@ -2655,6 +2660,7 @@ module_pbl_driver.o: \
 	module_bl_fogdes.o \
 	module_bl_gwdo.o \
 	module_bl_gwdo_gsl.o \
+	module_bl_tofd.o \
 	module_bl_temf.o \
 	module_bl_mfshconvpbl.o \
 	module_ra_gfdleta.o \
@@ -2692,6 +2698,7 @@ module_radiation_driver.o: \
 	module_ra_flg.o \
 	module_ra_eclipse.o \
 	module_ra_aerosol.o \
+        module_ra_rad3dt.o \
 	module_mp_thompson.o \
 	../frame/module_driver_constants.o \
 	../frame/module_state_description.o \
@@ -3052,6 +3059,10 @@ physics_mmm/bl_ysu.o: \
 
 
 physics_mmm/bl_gwdo.o : \
+	ccpp_kind_types.o
+
+
+physics_mmm/bl_tofd.o : \
 	ccpp_kind_types.o
 
 

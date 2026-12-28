@@ -207,6 +207,7 @@ CONTAINS
    USE module_bl_acm
    USE module_bl_gwdo
    USE module_bl_gwdo_gsl
+   USE module_bl_tofd
    USE module_bl_myjurb
    USE module_bl_boulac
 #if ( WRFPLUS == 1 )
@@ -788,8 +789,8 @@ CONTAINS
 !>>>CL: for tofd
   real,   dimension( ims:ime, jms:jme )                                      , &
           optional                                                           , &
-             intent(in  )   :: sdfor_gds4_sfc,var_sso
-  INTEGER,     OPTIONAL,INTENT(IN)    :: tofd_opt
+          intent(in  )           :: sdfor_gds4_sfc,var_sso
+  integer,optional,intent(in)    :: tofd_opt
 !<<<CL
 
 ! Addtional topographic statistics based on 2.5min (large-scale) and 30sec orographic
@@ -2269,14 +2270,14 @@ CONTAINS
               ,QV3D=qv_curr                                         &
               ,P3D=p_phy,P3DI=p8w,PI3D=pi_phy,DZ8W=dz8w,Z=z         &
               ,RUBLTEN=rublten,RVBLTEN=rvblten                      &
-!              ,DTAUX3D=dtaux3d,DTAUY3D=dtauy3d                      &
               ,SDFOR_GDS4_SFC=sdfor_gds4_sfc,VAR_SSO=var_sso        &
               ,G=g,RD=r_d                                           &
               ,RV=r_v,EP1=ep_1                                      &
               ,DT=dtbl,DX=dx,KPBL2D=kpbl,ITIMESTEP=itimestep        &
               ,IDS=ids,IDE=ide,JDS=jds,JDE=jde,KDS=kds,KDE=kde      &
               ,IMS=ims,IME=ime,JMS=jms,JME=jme,KMS=kms,KME=kme      &
-              ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte)
+              ,ITS=its,ITE=ite,JTS=jts,JTE=jte,KTS=kts,KTE=kte      &
+              ,errmsg=errmsg,errflg=errflg                          )
          ENDIF
       ENDIF
    ENDIF
@@ -2931,287 +2932,6 @@ CONTAINS
         end subroutine invert
 
 ! ===6=8===============================================================72
-
-!>>>CL: for tofd
-!========..====================================================================
-!=====by xu based on Beljaars et al. ==========================================
-!========..====================================================================
-subroutine tofd(u3d,v3d,t3d,qv3d,p3d,p3di,pi3d,dz8w,z,                         &
-                  rublten,rvblten,                                             &
-!                  dtaux3d,dtauy3d,                                             &
-                  sdfor_gds4_sfc,var_sso,                                      &
-                  g,rd,rv,ep1,                                                 &
-                  dt,dx,kpbl2d,itimestep,                                      &
-                  ids,ide, jds,jde, kds,kde,                                   &
-                  ims,ime, jms,jme, kms,kme,                                   &
-                  its,ite, jts,jte, kts,kte)
-!-------------------------------------------------------------------------------
-   implicit none
-!-------------------------------------------------------------------------------
-!
-!-- u3d         3d u-velocity interpolated to theta points (m/s)
-!-- v3d         3d v-velocity interpolated to theta points (m/s)
-!-- t3d         temperature (k)
-!-- qv3d        3d water vapor mixing ratio (kg/kg)
-!-- p3d         3d pressure (pa)
-!-- p3di        3d pressure (pa) at interface level
-!-- pi3d        3d exner function (dimensionless)
-!-- rublten     u tendency due to pbl parameterization (m/s/s)
-!-- rvblten     v tendency due to pbl parameterization (m/s/s)
-!-- znu         eta values (sigma values)
-!-- cp          heat capacity at constant pressure for dry air (j/kg/k)
-!-- g           acceleration due to gravity (m/s^2)
-!-- rd          gas constant for dry air (j/kg/k)
-!-- z           height above sea level (m)
-!-- rv          gas constant for water vapor (j/kg/k)
-!-- dt          time step (s)
-!-- dx          model grid interval (m)
-!-- ep1         constant for virtual temperature (r_v/r_d - 1) (dimensionless)
-!-- ids         start index for i in domain
-!-- ide         end index for i in domain
-!-- jds         start index for j in domain
-!-- jde         end index for j in domain
-!-- kds         start index for k in domain
-!-- kde         end index for k in domain
-!-- ims         start index for i in memory
-!-- ime         end index for i in memory
-!-- jms         start index for j in memory
-!-- jme         end index for j in memory
-!-- kms         start index for k in memory
-!-- kme         end index for k in memory
-!-- its         start index for i in tile
-!-- ite         end index for i in tile
-!-- jts         start index for j in tile
-!-- jte         end index for j in tile
-!-- kts         start index for k in tile
-!-- kte         end index for k in tile
-!--sdoro_tofd   standard deviation for turbulent form drag(filtered by 5km currently)
-
-   integer,  intent(in   )   ::      ids,ide, jds,jde, kds,kde,                &
-                                     ims,ime, jms,jme, kms,kme,                &
-                                     its,ite, jts,jte, kts,kte
-   integer,  intent(in   )   ::      itimestep
-!
-   real,     intent(in   )   ::      dt,dx,g,rd,rv,ep1
-!
-   real,     dimension( ims:ime, kms:kme, jms:jme )                          , &
-             intent(in   )   ::                                          qv3d, &
-                                                                          p3d, &
-                                                                         pi3d, &
-                                                                          t3d, &
-                                                                            z, &
-                                                                         dz8w
-   real,     dimension( ims:ime, kms:kme, jms:jme )                          , &
-             intent(in   )   ::                                          p3di
-!
-   real,     dimension( ims:ime, kms:kme, jms:jme )                          , &
-             intent(inout)   ::                                       rublten, &
-                                                                      rvblten
-!   real,     dimension( ims:ime, kms:kme, jms:jme )                          , &
-!             intent(inout)   ::                                       dtaux3d, &
-!                                                                      dtauy3d
-!
-   real,     dimension( ims:ime, kms:kme, jms:jme )                          , &
-             intent(in   )   ::                                           u3d, &
-                                                                          v3d
-!
-   integer,  dimension( ims:ime, jms:jme )                                   , &
-             intent(in  )   ::                                         kpbl2d
-
-!
-   real,     optional, dimension( ims:ime, jms:jme )                         , &
-             intent(in  )   ::                         sdfor_gds4_sfc,var_sso
-
-!local
-!!bu xu
-   real,     dimension( its:ite) ::                                   sd_tofd
-   real,     dimension( its:ite, kts:kte )  ::                        delprsi, &
-                                                                          pdh
-   real,     dimension( its:ite, kts:kte+1 )   ::                        pdhi
-
-   real,     dimension( its:ite)  ::                                 deltp_1l
-   integer ::  i,j,k
-
-!!!modified by xu for tofd based on Beljaars et al.
-!!=======================
-!!get atm conditions
-!!pressure for interfaces and levels
-
-!!!===for later test paralell
-!!!  call get_sdtofd(sd_tofd,ids,ide,jds,jde)
-
-   do j = jts,jte
-      do k = kts,kte+1
-         do i = its,ite
-            if(k.le.kte)pdh(i,k) = p3d(i,k,j)
-            pdhi(i,k) = p3di(i,k,j)
-         enddo
-      enddo
-
-      do i=its, ite
-         if ( present(sdfor_gds4_sfc) ) then
-            sd_tofd(i)=sdfor_gds4_sfc(i,j)
-	 elseif ( present(var_sso) ) then
-	    sd_tofd(i)=sqrt(var_sso(i,j))
-	 else
-	    CALL wrf_error_fatal('lack orograpic standard deviation for tofd!')
-	 endif
-
-         deltp_1l(i)=pdhi(i,1)-pdh(i,1)
-      enddo
-
-!
-      do k = kts,kte
-         do i = its,ite
-            delprsi(i,k) = pdhi(i,k)-pdhi(i,k+1)
-         enddo
-      enddo
-
-      call tofd2d(dudt=rublten(ims,kms,j),dvdt=rvblten(ims,kms,j)              &
-!              ,dtaux2d=dtaux3d(ims,kms,j),dtauy2d=dtauy3d(ims,kms,j)           &
-              ,u1=u3d(ims,kms,j),v1=v3d(ims,kms,j)                             &
-              ,t1=t3d(ims,kms,j),q1=qv3d(ims,kms,j)                            &
-              ,del=delprsi(its,kts)                                            &
-              ,prsl=pdh(its,kts)                                               &
-              ,dz8w=dz8w(ims,kms,j)                                            &
-              ,zl=z(ims,kms,j)                                                 &
-              ,sd_tofd=sd_tofd                                                 &
-              ,g=g,rd=rd,fv=ep1                                                &
-              ,deltim=dt                                                       &
-              ,deltp_1l=deltp_1l                                               &
-              ,ids=ids,ide=ide, jds=jds,jde=jde, kds=kds,kde=kde               &
-              ,ims=ims,ime=ime, jms=jms,jme=jme, kms=kms,kme=kme               &
-              ,its=its,ite=ite, jts=jts,jte=jte, kts=kts,kte=kte   )
-   enddo
-end subroutine tofd
-
-!======================================================
-!!!!!!!!!!!!!!!!!!!!!!!
-!!2 dimensiomn for tofd is used to fit wrf structure
-!!!!!!!!!!!!!!!!!!!!!!!
-subroutine tofd2d(dudt,dvdt,                                                   &
-!               dtaux2d,dtauy2d,                                                &
-               u1,v1,t1,q1,del,                                                &
-               prsl,dz8w,zl,                                                   &
-               sd_tofd,                                                        &
-               g,rd,fv,deltim,deltp_1l,                                        &
-               ids,ide, jds,jde, kds,kde,                                      &
-               ims,ime, jms,jme, kms,kme,                                      &
-               its,ite, jts,jte, kts,kte)
-   implicit none
-   integer              ::  ids,ide, jds,jde, kds,kde,                         &
-                            ims,ime, jms,jme, kms,kme,                         &
-                            its,ite, jts,jte, kts,kte
-!
-   real                 ::  g,rd,fv,deltim
-   real                 ::  dudt(ims:ime,kms:kme),dvdt(ims:ime,kms:kme),       &
-!                            dtaux2d(ims:ime,kms:kme),dtauy2d(ims:ime,kms:kme), &
-                            u1(ims:ime,kms:kme),v1(ims:ime,kms:kme),           &
-                            t1(ims:ime,kms:kme),q1(ims:ime,kms:kme),           &
-                            dz8w(ims:ime,kms:kme),zl(ims:ime,kms:kme),         &
-                            prsl(its:ite,kts:kte)
-
-   real                 ::  prsi(its:ite,kts:kte+1),del(its:ite,kts:kte)
-
-   real                 ::  vtk(its:ite,kts:kte),vtj(its:ite,kts:kte)
-
-   real                 ::  sd_tofd(its:ite), deltp_1l(its:ite)
-
-!!!modified by xu for tofd based on Beljaars et al.
-   real,parameter ::  e_math      = 2.71828183
-   real,parameter ::  alpha_tofd  = 12.0
-   real,parameter ::  beta_tofd   = 1.0
-   real,parameter ::  cmd_tofd    = 0.005
-   real,parameter ::  k0_tofd     = 0.000628
-   real,parameter ::  k1_tofd     = 0.003
-   real,parameter ::  kflt_tofd   = 0.00035
-   real,parameter ::  ih_tofd     = 0.00102
-   real,parameter ::  cm_tofd     = 0.1
-   real,parameter ::  ccorru_tofd  = 0.6
-   real,parameter ::  ccorrv_tofd  = 0.6
-
-   real,parameter ::  n1_tofd     = -1.9
-   real,parameter ::  n2_tofd     = -2.8
-!!!local variables
-   integer :: i,k
-   real :: eindex(its:ite,kts:kte)
-   real :: a1_tofd(its:ite),a2_tofd(its:ite)
-   real :: modu_tofd(its:ite),modv_tofd(its:ite)
-   real :: z0(its:ite)
-   real :: dtaux,dtauy,sdoro_tofd,zatm,cu_tofd,cv_tofd,ro
-
-!!!caculate parameters from a1 a2
-   sdoro_tofd = 0.0
-   dtaux      = 0.0
-   dtauy      = 0.0
-   ro         = 0.0
-   do i = its,ite
-!!!!!!test by xu for min limitation
-      sdoro_tofd  = sd_tofd(i)
-!!!end test by xu
-      a1_tofd(i)  = (sdoro_tofd**2) / (ih_tofd* (kflt_tofd**n1_tofd))
-      a2_tofd(i)  = a1_tofd(i)* (k1_tofd**(n1_tofd-n2_tofd))
-      modu_tofd(i) = alpha_tofd * beta_tofd * cmd_tofd *                       &
-                      ccorru_tofd * 2.109 * a2_tofd(i)
-      modv_tofd(i) = alpha_tofd * beta_tofd * cmd_tofd *                       &
-                      ccorrv_tofd * 2.109 * a2_tofd(i)
-
-      vtj(i,1)  = t1(i,1)  * (1.+fv*q1(i,1))
-!     vtk(i,1)  = vtj(i,1) / prslk(i,1)
-!!!!====air density, dp, height etc.============
-      ro = 1./rd * prsl(i,1) / vtj(i,1) ! density kg/m**3
-      z0(i) = deltp_1l(i) / ro /g
-   enddo
-
-
-!!!==========initialization
-   do k = kts,kte
-      do i = its,ite
-         eindex(i,k)  = 0.0
-!         dtaux2d(i,k) = 0.0
-!         dtauy2d(i,k) = 0.0
-      enddo
-   enddo
-
-   do k = kts,kte
-      do i = its,ite
-         zatm=zl(i,k) - zl(i,1) +dz8w(i,1)/2
-         eindex(i,k)=(zatm/1500)**1.5
-
-!!for implicit time step
-         cu_tofd = modu_tofd(i) * (1/e_math**eindex(i,k)) * (1/zatm**1.2)
-         cv_tofd = modv_tofd(i) * (1/e_math**eindex(i,k)) * (1/zatm**1.2)
-         dtaux = u1(i,k) / (1+cv_tofd * deltim * sqrt(u1(i,k)**2. + v1(i,k)**2.)) - u1(i,k)
-         dtauy = v1(i,k) / (1+cu_tofd * deltim * sqrt(u1(i,k)**2. + v1(i,k)**2.)) - v1(i,k)
-
-!xu for debug
-!    print*,'dtaux,cv_tofd,modu_tofd(i),zatm',dtaux,cv_tofd,modu_tofd(i),zatm,zl(i,k),zl(i,1),z0(i)
-
-        dtaux = dtaux/deltim
-        dtauy = dtauy/deltim
-!        dtaux2d(i,k) = dtaux2d(i,k)+dtaux
-!        dtauy2d(i,k) = dtauy2d(i,k)+dtauy
-!!xu for debug
-!        print*,'tofd,eindex',eindex(i,k),'z0',z0,'modu_tofd(i)',modu_tofd(i)
-!        print*,'wind',sqrt(u1(i,k)**2. + v1(i,k)**2.),'u',u1(i,k),'v',v1(i,k)
-!        print*,'dtaux',dtaux,'dtauy',dtauy,'zl(1)',zl(i,1),'zatm',zatm
-!        print*,'dudt',dudt(i,k),'dvdt',dvdt(i,k),'deltim',deltim
-!        print*,'deltp_1l',deltp_1l(i),'ro',ro
-!end debug
-
-        dudt(i,k)    = dtaux + dudt(i,k)
-        dvdt(i,k)    = dtauy + dvdt(i,k)
-
-
-      enddo
-   enddo
-
-   return
-end subroutine tofd2d
-!========..====================================================================
-!=====by xu based on Beljaars et al. ==========================================
-!========..====================================================================
-!<<<CL
 
 
 END MODULE module_pbl_driver

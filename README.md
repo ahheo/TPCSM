@@ -8,17 +8,18 @@ Ref.
 
 Yang, K., Zhou, X., Ma, X., Chen, D., Chen, F., Dai, Y., Jiang, Y., Huang, A., Lin, Y., Liu, J., Lu, H., Sun, J., Wang, J., Wang, Y., Yue, S., Zhao, D. and Li, X. (2025) **A physically-refined regional climate model for the Tibetan Plateau**, *Science Bulletin*, 70(23), 4070–4079. DOI:[10.1016/j.scib.2025.10.035](https://doi.org/10.1016/j.scib.2025.10.035).
 
-## This version
+## TPCSM-V2
 The changes made on WRF version 4.0 for TPCSM-original were cloned to WRF version 4.7.1. Additionally, an optimized scheme for frozen soil permeability by Kai Yang @LanzhouU (Yang et al. 2023) was added.
 
 Ref.
  
 Yang, K., Yang, J., Zhaoye, P., Zhang, F., Zhang, G. and Wang, C. (2023) **Optimization and Validation of Soil Frozen‐Thawing Parameterizations in Noah‐MP**, *Journal of Geophysical Research: Atmospheres*, 128(23). DOI:[10.1029/2022jd038217](https://doi.org/10.1029/2022JD038217).
 
-## WRF4.7.1
-See [README-WRF4.7.1.md](README-WRF4.7.1.md).
+## This version
+ - All the features brought by TPCSM-origina/TPCSM-V2 were cloned to WRF version 4.8.x.
+ - Following noahmp 5.x, codes corresponing to LSM updates for TPCSM are refractored.
+ - TOFD scheme is also refractored: `phys/physics_mmm/bl_tofd.F90` for general application; `phys/module_bl_tofd.F` for being called by PBL driver. 
 
-Note: This version use NoahMP 4.x as a submodule. From version 4.8.0, submodule NoahMP is updated to 5.x.
 
 ## Usage
 ### TOFD (Turbulent Orographic Form Drag)
@@ -123,6 +124,13 @@ geogrid/GEOGRID.TBL.ARW:        interp_option = bedrock:nearest_neighbor        
 geogrid/GEOGRID.TBL.ARW:        rel_path= bedrock:soil_TPbedrock_data/                                 #>>>CL: +bedrock
 ```
 
+keep in mind to have the following specification in namelist.wps:
+
+```
+&geogrid
+    geog_data_res = 'default+bedrock'
+```
+
 Ref.
 
 Yue, S., Yang, K., Lu, H., Zhou, X., Chen, D., & Guo, W. (2021) **Representation of stony surface-atmosphere interactions in WRF reduces cold and wet biases for the Southern Tibetan Plateau**, *Journal of Geophysical Research: Atmospheres*, 126, e2021JD035291. DOI:[10.1029/2021JD035291](https://doi.org/10.1029/2021JD035291).
@@ -142,19 +150,31 @@ Yang, K., Koike, T., Fujii, H., Tamagawa, K., and Hirose, N. (2010) **Improvemen
 
 Zhou, X., Yang, K., Jiang, Y., Sun, J., Chen, Y., Li, X., et al. (2022) **The influence of bare ground thermal roughness length parameterization on the simulation of near-surface air and skin temperatures over the Tibetan Plateau**, *Journal of Geophysical Research: Atmospheres*, 127, e2022JD037245. DOI:[10.1029/2022JD037245](https://doi.org/10.1029/2022JD037245).
 
-### Snow Representation
+### Sss (Shallow Snow-Soil) Albedo Scheme
 
 ```                                                                             
 &physics                                                                        
     sf_surface_physics = 4, !NoahMP
 
 &noah_mp
-    opt_alb = 3,
+    opt_alb = ==4== (3 in TPCSM-V2/-original),
 ```
 
 Ref.
 
 Wang, W.,  Yang, K.,  Zhao, L.,  Zheng, Z., and Moore, J. C. (2020) **Characterizing surface albedo of shallow fresh snow and its importance for snow ablation on the interior of the Tibetan Plateau**, *Journal of Hydrometeorology*, 21.
+
+### Terrain-effect on Snow Coverage
+
+```                                                                             
+&physics                                                                        
+    sf_surface_physics = 4, !NoahMP
+
+&noah_mp
+    fsno_ter = .true.,
+```
+
+Ref.
 
 Zhou, X., Ding, B., Yang, K., Pan, J., Ma, X., Zhao, L., et al. (2023) **Reducing the cold bias of the WRF model over the Tibetan Plateau by implementing a snow coverage-topography relationship and a fresh snow albedo scheme**, *Journal of Advances in Modeling Earth Systems*, 15, e2023MS003626. DOI:[10.1029/2023MS003626](https://doi.org/10.1029/2023MS003626).
 
@@ -181,3 +201,19 @@ Zhou, X., Ding, B., Yang, K., Pan, J., Ma, X., Zhao, L., et al. (2023) **Reducin
 Ref.
 
 Yang, K., Yang, J., Zhaoye, P., Zhang, F., Zhang, G. and Wang, C. (2023) **Optimization and Validation of Soil Frozen‐Thawing Parameterizations in Noah‐MP**, *Journal of Geophysical Research: Atmospheres*, 128(23). DOI:[10.1029/2022jd038217](https://doi.org/10.1029/2022JD038217).    
+
+### VirtualFreezePoint instead of ConstFreezePoint
+
+```                                                                             
+&physics                                                                        
+    sf_surface_physics = 4, !NoahMP
+
+&noah_mp
+    use_tvfrz = .true.,
+```
+
+Ref.
+
+Yang, K., Yang, J., Zhaoye, P., Zhang, F., Zhang, G. and Wang, C. (2023) **Optimization and Validation of Soil Frozen‐Thawing Parameterizations in Noah‐MP**, *Journal of Geophysical Research: Atmospheres*, 128(23). DOI:[10.1029/2022jd038217](https://doi.org/10.1029/2022JD038217).    
+
+### WPS

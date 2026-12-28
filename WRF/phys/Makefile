@@ -49,6 +49,7 @@ MODULES = \
 	module_bl_fogdes.o \
 	module_bl_gwdo.o \
 	module_bl_gwdo_gsl.o \
+	module_bl_tofd.o \
 	module_bl_myjurb.o \
 	module_bl_boulac.o \
 	module_checkerror.o \
@@ -146,6 +147,7 @@ MODULES = \
 	module_ra_eclipse.o \
 	module_ra_aerosol.o  \
 	module_ra_farms.o  \
+	module_ra_rad3dt.o  \
 	module_sf_sfclay.o \
 	module_sf_sfclayrev.o \
 	module_sf_gfs.o \
@@ -256,6 +258,7 @@ PHYSMMM_MODULES = \
 	physics_mmm/mp_wsm6_effectRad.o \
 	physics_mmm/mp_radar.o \
     physics_mmm/bl_gwdo.o \
+    physics_mmm/bl_tofd.o \
     physics_mmm/bl_shinhong.o \
     physics_mmm/bl_ysu.o
 
