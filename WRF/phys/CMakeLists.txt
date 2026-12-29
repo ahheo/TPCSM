@@ -37,6 +37,7 @@ target_sources(
                   module_bl_gfsedmf.F
                   module_bl_gwdo.F
                   module_bl_gwdo_gsl.F
+                  module_bl_tofd.F
                   module_bl_keps.F
                   module_bl_mfshconvpbl.F
                   module_bl_mrf.F
@@ -197,6 +198,7 @@ target_sources(
                   ${CMAKE_CURRENT_BINARY_DIR}/preproc/module_ra_rrtmg_swk.f90
 
                   module_ra_sw.F
+                  module_ra_rad3dt.F
                   module_radiation_driver.F
                   module_sf_3dpwp.F
                   module_sf_bem.F
@@ -241,6 +243,7 @@ target_sources(
                   noahmp/drivers/wrf/BiochemVarInTransferMod.F90
                   noahmp/drivers/wrf/GroundWaterMmfMod.F90
                   noahmp/drivers/wrf/PedoTransferSR2006Mod.F90
+		  noahmp/drivers/wrf/PedoTransferSR2006RevMod.F90
                   noahmp/utility/Machine.F90
                   noahmp/utility/CheckNanMod.F90
                   noahmp/utility/PiecewiseLinearInterp1dMod.F90
@@ -311,13 +314,16 @@ target_sources(
                   noahmp/src/SnowAerosolSnicarMod.F90
                   noahmp/src/SnowAgingBatsMod.F90
                   noahmp/src/SnowAgingSnicarMod.F90
+                  noahmp/src/SnowAgingSssMod.F90
                   noahmp/src/SnowAlbedoBatsMod.F90
                   noahmp/src/SnowAlbedoClassMod.F90
                   noahmp/src/SnowAlbedoSnicarMod.F90
+                  noahmp/src/SnowAlbedoSssMod.F90
                   noahmp/src/SnowFreshRadiusMod.F90
                   noahmp/src/SnowInputSnicarMod.F90
                   noahmp/src/SnowRadiationSnicarMod.F90
                   noahmp/src/GroundAlbedoMod.F90
+		  noahmp/src/SoilAlbedoSssMod.F90
                   noahmp/src/CanopyRadiationTwoStreamMod.F90
                   noahmp/src/SurfaceAlbedoMod.F90
                   noahmp/src/SurfaceRadiationMod.F90
@@ -412,6 +418,7 @@ target_sources(
 
                   # Shared physics
                   physics_mmm/bl_gwdo.F90
+                  physics_mmm/bl_tofd.F90
                   physics_mmm/bl_ysu.F90
                   physics_mmm/bl_shinhong.F90
                   physics_mmm/cu_ntiedtke.F90

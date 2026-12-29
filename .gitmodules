@@ -1,9 +1,24 @@
-[submodule "phys/noahmp"]
-	path = phys/noahmp
-	url = https://github.com/NCAR/noahmp
-[submodule ".ci/hpc-workflows"]
-	path = .ci/hpc-workflows
+#[submodule "phys/noahmp"]
+#	path = phys/noahmp
+#	url = https://github.com/NCAR/noahmp
+[submodule "WRF/.ci/hpc-workflows"]
+	path = WRF/.ci/hpc-workflows
 	url = https://github.com/islas/hpc-workflows
-[submodule "phys/MYNN-EDMF"]
-	path = phys/MYNN-EDMF
+[submodule "WRF/phys/fire_behavior"]
+	path = WRF/phys/fire_behavior
+	url = https://github.com/NCAR/fire_behavior.git
+#[submodule "WRF/phys/physics_mmm"]
+#	path = WRF/phys/physics_mmm
+#	url = https://github.com/NCAR/MMM-physics.git
+[submodule "WRF/phys/MYNN-EDMF"]
+	path = WRF/phys/MYNN-EDMF
 	url = https://github.com/NCAR/MYNN-EDMF
+[submodule "WRF/phys/MYNN-SFC"]
+	path = WRF/phys/MYNN-SFC
+	url = https://github.com/NCAR/MYNN-SFC.git
+[submodule "WRF/phys/GFL"]
+	path = WRF/phys/GFL
+	url = https://github.com/NOAA-GSL/GFL
+[submodule "WRF/phys/TEMPO"]
+	path = WRF/phys/TEMPO
+	url = https://github.com/NCAR/TEMPO.git
