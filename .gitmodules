@@ -22,3 +22,9 @@
 [submodule "WRF/phys/fire_behavior"]
 	path = WRF/phys/fire_behavior
 	url = https://github.com/NCAR/fire_behavior.git
+[submodule "WRF/phys/noahmp"]
+	path = WRF/phys/noahmp
+	url = https://github.com/ahheo/TPCSM-noahmp.git
+[submodule "WRF/phys/physics_mmm"]
+	path = WRF/phys/physics_mmm
+	url = https://github.com/ahheo/TPCSM-MMM-physics.git
